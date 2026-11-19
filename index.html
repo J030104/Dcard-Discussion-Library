@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="私人的文章與討論閱讀庫，保留原文、回覆串和論點分析。">
+  <title>留白｜討論閱讀庫</title>
+  <link rel="stylesheet" href="web/style.css">
+  <script defer src="web/data/catalog.js"></script><script defer src="web/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要內容</a>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">白</span><span>留白 <small>討論閱讀庫</small></span></a>
+    <label class="site-search"><span aria-hidden="true">⌕</span><input id="article-search" type="search" placeholder="搜尋文章、主題或文章 ID" aria-label="搜尋文章"></label>
+    <a id="essence-link" href="#essence" hidden>精華</a>
+    <span class="private-badge"><i></i> 私人收藏</span>
+  </header>
+  <div class="layout">
+    <aside id="article-sidebar" class="sidebar" aria-label="文章與分類">
+      <div class="side-title">我的閱讀庫 <span id="library-count"></span></div>
+      <nav id="categories" aria-label="Dcard 看板與板內分類"></nav>
+      <div class="side-title articles-label">文章 <span id="list-count"></span></div>
+      <label class="list-sort-label">排列 <select id="article-sort" aria-label="文章排序"><option value="updated">最近整理</option><option value="title">標題</option><option value="likes">文章按讚數</option><option value="comments">留言數</option><option value="published">發布時間（有完整日期者）</option></select></label>
+      <div id="article-list"></div>
+      <div class="side-footer">讓原文與觀點各有位置。<br><a href="docs/收集與上架流程.md" target="_blank">收集與上架說明 ↗</a></div>
+    </aside>
+    <aside id="essence-sidebar" class="sidebar" aria-label="精華主題" hidden>
+      <nav id="essence-topics" aria-label="精華主題"></nav>
+    </aside>
+    <main id="main" tabindex="-1"><div id="article-header"></div>
+      <nav id="tabs" class="tabs" aria-label="閱讀內容" hidden>
+        <button data-tab="read" class="active" aria-current="page">原文與回覆</button>
+        <button data-tab="analysis">論點分析 <span>↗</span></button>
+        <button data-tab="record">資料與收集紀錄</button>
+      </nav>
+      <div id="content"></div>
+    </main>
+    <nav id="floor-navigator" aria-label="留言樓層快速預覽" hidden></nav>
+    <aside id="outline" class="outline" aria-label="樓層導覽"></aside>
+  </div>
+  <div id="board-flyout" popover="manual" role="group" aria-label="看板子分類"></div>
+  <dialog id="about-dialog" aria-labelledby="about-title"><button class="dialog-close" aria-label="關閉帳號資訊">×</button><div id="about-content"></div></dialog>
+  <dialog id="category-dialog" aria-labelledby="category-title"><button class="category-close dialog-close" aria-label="關閉分類設定">×</button><div id="category-content"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>請啟用 JavaScript 以使用閱讀庫。</noscript>
+</body></html>

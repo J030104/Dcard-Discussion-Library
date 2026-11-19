@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "post_id": "123456789",
+  "source_url": "https://www.dcard.tw/f/example/p/123456789",
+  "title": "請替換：原標題",
+  "board_name": "請替換：Dcard 看板名稱",
+  "observed_at": "2000-01-01T12:00:00+08:00",
+  "method": "請替換：Microsoft Edge 可見頁面收集方式",
+  "sort": "Oldest",
+  "post_text": "請替換為實際讀到的完整原文；後續批次可省略此欄",
+  "post": {
+    "author": {"label": null, "kind": "unknown", "handle": null, "profile_url": null},
+    "date_display": null, "date_iso": null, "hashtags": null,
+    "views_display": null, "likes": null, "edited": null, "edit_history": null,
+    "media": [], "links": []
+  },
+  "comments": [],
+  "profiles": {},
+  "resume": {
+    "last_floor": null,
+    "expanded_threads": [],
+    "pending_threads": [],
+    "pending_profiles": [],
+    "pending_media": [],
+    "unread_ranges": [],
+    "reason": "開始收集"
+  },
+  "completion": {
+    "verified": false,
+    "displayed_total": null,
+    "unexpanded_threads": [],
+    "unread_ranges": [],
+    "pending_profiles": [],
+    "pending_media": []
+  },
+  "limitations": []
+}

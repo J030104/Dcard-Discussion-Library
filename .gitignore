@@ -1,0 +1,19 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.env
+.env.*
+
+# Local records and generated files may include article text and personal notes.
+/discussions/*
+!/discussions/README.md
+/boards/
+/topics/*
+!/topics/README.md
+/catalog/articles.json
+/catalog/history/
+/web/data/
+/inbox/
+/outputs/
+/work/
+/sites/
