@@ -39,4 +39,4 @@ Windows 若使用 `py`，指令改用 `py -3`。若系統缺少時區資料，�
 
 公開範本從空的收藏開始。之後收集的文章、筆記和閱讀資料預設留在本機，Git 會忽略這些檔案和自動產生的索引。
 
-[完整收集與上架流程](docs/收集與上架流程.md) · [文章工作區](discussions/README.md) · [跨篇整理](topics/README.md)
+[完整收集與上架流程](docs/收集與上架流程.md) · [文章工作區](discussions/README.md) · [跨篇整理](topics/README.md) · [工作流檢視](docs/工作流檢視.md)

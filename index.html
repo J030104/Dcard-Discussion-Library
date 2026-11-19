@@ -41,6 +41,13 @@
   <div id="board-flyout" popover="manual" role="group" aria-label="看板子分類"></div>
   <dialog id="about-dialog" aria-labelledby="about-title"><button class="dialog-close" aria-label="關閉帳號資訊">×</button><div id="about-content"></div></dialog>
   <dialog id="category-dialog" aria-labelledby="category-title"><button class="category-close dialog-close" aria-label="關閉分類設定">×</button><div id="category-content"></div></dialog>
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <button class="dialog-close" aria-label="關閉分享">×</button>
+    <h2 id="share-title">分享這一頁</h2>
+    <label for="share-url">短網址</label>
+    <div class="share-link-row"><input id="share-url" type="url" readonly><button type="button" id="copy-share-url">複製</button></div>
+    <p id="share-status" role="status"></p>
+  </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <noscript>請啟用 JavaScript 以使用閱讀庫。</noscript>
 </body></html>

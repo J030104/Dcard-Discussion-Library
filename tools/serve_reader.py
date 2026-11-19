@@ -6,17 +6,20 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-import threading
 from urllib.parse import unquote, urlsplit
 import uuid
 from zoneinfo import ZoneInfo
 import workspace as ws
 
 ROOT = Path(__file__).resolve().parents[1]
-WRITE_LOCK = threading.Lock()
 
 
 def classify(root, data):
+    with ws.write_lock(root):
+        return update_classification(root, data)
+
+
+def update_classification(root, data):
     """Edit only local classification metadata; preserve a restoration copy."""
     _, articles = ws.load_catalog(root)
     boards = ws.load_boards(root, articles)
@@ -64,10 +67,10 @@ def classify(root, data):
     timestamp = dt.datetime.now(ZoneInfo('Asia/Singapore')).strftime('%Y-%m-%d_%H%M%S_%f_SGT')
     backup = root / 'catalog/history' / timestamp
     if (root / 'catalog/boards.json').is_file():
-        ws.atomic_write(backup / 'boards.json', (root / 'catalog/boards.json').read_text())
+        ws.atomic_write(backup / 'boards.json', (root / 'catalog/boards.json').read_text(encoding='utf-8'))
     for article in changed:
         path = root / f'discussions/{article["post_id"]}/article.json'
-        ws.atomic_write(backup / f'{article["post_id"]}.json', path.read_text())
+        ws.atomic_write(backup / f'{article["post_id"]}.json', path.read_text(encoding='utf-8'))
     ws.atomic_write(root / 'catalog/boards.json', ws.dump({'schema_version': 1, 'boards': list(boards.values())}))
     for article in changed:
         article['updated_on'] = ws.today()
@@ -75,7 +78,7 @@ def classify(root, data):
     ws.rebuild(root)
     for article in changed:
         path = root / f'discussions/{article["post_id"]}/STATE.md'
-        ws.atomic_write(path, path.read_text() + f'\n- {ws.today()} 網站分類調整：{board["name"]}，子分類 ID {json.dumps(article["board_categories"], ensure_ascii=False)}；原設定備份於 `{backup.relative_to(root)}`。\n')
+        ws.atomic_write(path, path.read_text(encoding='utf-8') + f'\n- {ws.today()} 網站分類調整：{board["name"]}，子分類 ID {json.dumps(article["board_categories"], ensure_ascii=False)}；原設定備份於 `{backup.relative_to(root)}`。\n')
     _, refreshed = ws.load_catalog(root)
     return {'boards': list(boards.values()), 'articles': [{'post_id': a['post_id'], 'board_categories': a.get('board_categories', [])} for a in refreshed]}
 
@@ -84,7 +87,7 @@ class ReaderHandler(SimpleHTTPRequestHandler):
     def list_directory(self, path):
         self.send_error(404)
 
-    def do_GET(self):
+    def send_head(self):
         path = unquote(urlsplit(self.path).path)
         if path == '/':
             self.path = '/index.html'
@@ -94,7 +97,7 @@ class ReaderHandler(SimpleHTTPRequestHandler):
         if not resolved.is_relative_to(ROOT) or any(part.startswith('.') for part in parts) or not (path == '/index.html' or parts and parts[0] in {'web', 'outputs', 'docs', 'discussions', 'work'}):
             self.send_error(404)
             return
-        super().do_GET()
+        return super().send_head()
 
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store')
@@ -114,8 +117,7 @@ class ReaderHandler(SimpleHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict):
                 raise ValueError('分類資料須為物件')
-            with WRITE_LOCK:
-                result = classify(ROOT, payload)
+            result = classify(ROOT, payload)
             body = json.dumps(result, ensure_ascii=False).encode()
             self.send_response(200)
         except (ValueError, KeyError, TypeError, OSError) as error:

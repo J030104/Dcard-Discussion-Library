@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 .env
 .env.*
+.workflow.lock
 
 # Local records and generated files may include article text and personal notes.
 /discussions/*

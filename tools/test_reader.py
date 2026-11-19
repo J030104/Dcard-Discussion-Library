@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import collection
 import reader
 import serve_reader
@@ -107,6 +108,55 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(next(self.root.glob('discussions/*/raw/*/batches/0001.json')).read_bytes(),first)
         self.assertTrue((self.root/'web/data/123456789.js').is_file())
         with self.assertRaisesRegex(ValueError,'已完成'):collection.add(self.root,progress,self.root/'input.json')
+
+    def test_saved_batch_is_recovered_when_progress_write_fails(self):
+        progress = self.begin()
+        input_path = self.root / 'input.json'
+        write = ws.atomic_write
+
+        def interrupt_after_batch(path, content):
+            if path.name == 'progress.json':
+                raise OSError('模擬中斷')
+            write(path, content)
+
+        with patch.object(ws, 'atomic_write', side_effect=interrupt_after_batch):
+            with self.assertRaisesRegex(OSError, '模擬中斷'):
+                self.add(progress, [self.comment('B1')])
+        batch = next(self.root.glob('discussions/*/raw/*/batches/0001.json'))
+        original = batch.read_bytes()
+        with contextlib.redirect_stdout(io.StringIO()):
+            collection.add(self.root, progress, input_path)
+            collection.add(self.root, progress, input_path)
+        self.assertEqual(batch.read_bytes(), original)
+        self.assertEqual(len(ws.read_json(self.root / progress)['batches']), 1)
+
+    def test_finish_recovers_after_snapshot_and_after_manifest_updates(self):
+        progress = self.begin()
+        self.add(progress, self.source['comments'], complete=True)
+        write = ws.atomic_write
+
+        def interrupt_before_manifest(path, content):
+            if path == self.manifest.resolve():
+                raise OSError('模擬清單中斷')
+            write(path, content)
+
+        with patch.object(ws, 'atomic_write', side_effect=interrupt_before_manifest):
+            with self.assertRaisesRegex(OSError, '模擬清單中斷'):
+                collection.finish(self.root, progress)
+        snapshot = (self.root / progress).with_name('snapshot.json')
+        original = snapshot.read_bytes()
+        with patch.object(ws, 'rebuild', side_effect=OSError('模擬重建中斷')):
+            with self.assertRaisesRegex(OSError, '模擬重建中斷'):
+                collection.finish(self.root, progress)
+        state = self.manifest.with_name('STATE.md')
+        with contextlib.redirect_stdout(io.StringIO()):
+            collection.finish(self.root, progress)
+            collection.finish(self.root, progress)
+        self.assertTrue(ws.read_json(self.root / progress)['finished'])
+        self.assertEqual(snapshot.read_bytes(), original)
+        self.assertEqual(len(ws.read_json(self.manifest)['snapshots']), 1)
+        self.assertEqual(state.read_text(encoding='utf-8').count('分批上架紀錄'), 1)
+        self.assertTrue((self.root / 'web/data/123456789.js').is_file())
 
     def test_incomplete_requires_explicit_partial_and_marks_status(self):
         progress=self.begin();self.add(progress,[self.comment('B1')],total=10)

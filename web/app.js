@@ -8,7 +8,7 @@
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const unknown = v => v === null || v === undefined || v === '' ? '未收集' : esc(v);
-  const safeURL = value => { try { const u = new URL(value, location.href); return ['http:', 'https:', 'file:'].includes(u.protocol) ? u.href : '#'; } catch { return '#'; } };
+  const safeURL = value => { try { const u = new URL(value, document.baseURI || location.href); return ['http:', 'https:', 'file:'].includes(u.protocol) ? u.href : '#'; } catch { return '#'; } };
   const link = (url, text, cls='') => `<a class="${cls}" href="${esc(safeURL(url))}" target="_blank" rel="noreferrer noopener">${esc(text)}</a>`;
   const natural = (a,b) => a.localeCompare(b,'zh-Hant',{numeric:true});
   let savedPageSize=100;
@@ -18,6 +18,30 @@
   let routeToken = 0, toastTimer, navigationComments=[], navigationPages=new Map(), previewIndex=0, scrollFrame;
   const floorNavigator=$('#floor-navigator');
   const essenceLink=$('#essence-link');
+  const publicReader = Boolean($('meta[name="reader-public"]')?.content);
+  const directRoute = $('meta[name="reader-route"]')?.content;
+  if(directRoute) $('.skip').href = new URL('#main', location.href).href;
+  function shareButton(path) {
+    return publicReader ? `<button type="button" class="share-button" data-share-path="${esc(path)}">分享</button>` : '';
+  }
+  function showShare(path) {
+    const input = $('#share-url');
+    input.value = new URL(path, location.origin).href;
+    $('#share-status').textContent = '';
+    $('#share-dialog').showModal();
+    input.select();
+  }
+  async function copyShareURL() {
+    const input = $('#share-url');
+    try {
+      await navigator.clipboard.writeText(input.value);
+      $('#share-status').textContent = '已複製短網址。';
+    } catch {
+      input.focus();
+      input.select();
+      $('#share-status').textContent = '網址已選取，可手動複製。';
+    }
+  }
   function toast(message) { $('#toast').textContent=message; $('#toast').classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),3600); }
   function load(entry) {
     if (cache.has(entry.post_id)) return Promise.resolve(cache.get(entry.post_id));
@@ -86,7 +110,7 @@
   }
   function selectCategory(board,id) {
     state.board=board;state.category=id;renderLibrary();const entries=filteredArticles();
-    if(!entries.length){++routeToken;state.article=null;state.data=null;$('#article-header').innerHTML=catalog.articles.length ? '<div class="paper empty">這個分類目前沒有符合的文章。</div>' : '<div class="paper empty">閱讀庫還沒有文章。<br><a href="docs/收集與上架流程.md">加入第一篇文章</a></div>';$('#content').innerHTML='';$('#outline').innerHTML='';floorNavigator.hidden=true;$('#tabs').hidden=true;return;}
+    if(!entries.length){++routeToken;state.article=null;state.data=null;$('#article-header').innerHTML='<div class="paper empty">這個分類目前沒有符合的文章。</div>';$('#content').innerHTML='';$('#outline').innerHTML='';floorNavigator.hidden=true;$('#tabs').hidden=true;return;}
     if(!entries.some(a=>a.post_id===state.article?.post_id))navigate(entries[0].post_id);
   }
   function articleHash(id, floor) {
@@ -103,7 +127,7 @@
   }
   function renderHeader() {
     const a=state.article,d=state.data;
-    $('#article-header').innerHTML=`<header class="article-heading"><div class="eyebrow"><span>DISCUSSION LIBRARY <span class="dot">／</span> ${esc(a.board_name||a.board)}</span>${link(a.source_url,'Dcard 原頁 ↗')}</div><h1>${esc(a.title)}</h1><div class="subtitle"><span>${d.post.date_display?'發布於 '+esc(d.post.date_display):'發布時間未收集'}${!d.post.date_iso&&d.post.date_display?'（年份未知）':''}</span><span class="dot">·</span><span>${d.comments.length} 個留言位置</span><span class="dot">·</span><span>快照 ${unknown(d.collection.collected_date)}</span></div><div class="topics">${(a.board_categories||[]).map(id=>`<span class="chip">${esc(catalog.boards?.find(b=>b.id===a.board)?.categories.find(c=>c.id===id)?.name||id)}</span>`).join('')}<button class="text-button" data-manage-board="${esc(a.board)}" data-assign-post="${a.post_id}">整理板內分類</button></div></header>`;
+    $('#article-header').innerHTML=`<header class="article-heading"><div class="eyebrow"><span>DISCUSSION LIBRARY <span class="dot">／</span> ${esc(a.board_name||a.board)}</span>${link(a.source_url,'Dcard 原頁 ↗')}</div><div class="heading-with-share"><h1>${esc(a.title)}</h1>${shareButton('/p/'+a.post_id+'/')}</div><div class="subtitle"><span>${d.post.date_display?'發布於 '+esc(d.post.date_display):'發布時間未收集'}${!d.post.date_iso&&d.post.date_display?'（年份未知）':''}</span><span class="dot">·</span><span>${d.comments.length} 個留言位置</span><span class="dot">·</span><span>快照 ${unknown(d.collection.collected_date)}</span></div><div class="topics">${(a.board_categories||[]).map(id=>`<span class="chip">${esc(catalog.boards?.find(b=>b.id===a.board)?.categories.find(c=>c.id===id)?.name||id)}</span>`).join('')}<button class="text-button" data-manage-board="${esc(a.board)}" data-assign-post="${a.post_id}">整理板內分類</button></div></header>`;
     $('#tabs').hidden=false;
     $('#outline').innerHTML=`<div class="outline-title">閱讀導覽</div><a href="#" class="outline-link" data-top>↑ 文章開頭</a><a href="#" class="outline-link" data-comments>↓ 留言與回覆</a><div class="outline-title" style="margin-top:28px">前往樓層</div><form class="jump-form"><input name="floor" aria-label="跳到樓層" placeholder="B7-41" required><button>前往</button></form><div class="outline-title" style="margin-top:28px">閱讀偏好</div><button id="font-toggle" class="text-button">${document.body.classList.contains('large')?'切回一般字體':'切換為較大字體'}</button>`;
   }
@@ -477,7 +501,7 @@
     ).join('');
     $('#article-header').innerHTML = `<header class="article-heading essence-heading">
       ${id ? '<a class="essence-back" href="#essence">← 精華</a>' : ''}
-      <h1>${esc(topic?.title || (id ? '找不到這個主題' : '精華'))}</h1>
+      <div class="heading-with-share"><h1>${esc(topic?.title || (id ? '找不到這個主題' : '精華'))}</h1>${!id || topic ? shareButton(topic ? '/e/'+topic.id+'/' : '/e/') : ''}</div>
       ${topic ? `<div class="subtitle">更新於 <time datetime="${esc(topic.updated)}">${esc(topic.updated)}</time></div><p class="essence-text essence-intro">${esc(topic.intro)}</p>` : ''}
       ${topic?.sections.length > 1 ? `<nav class="essence-compact-outline" aria-label="主題段落">${sectionLinks}</nav>` : ''}
     </header>`;
@@ -500,17 +524,18 @@
     window.scrollTo(0, 0);
   }
   async function route(event) {
-    if(location.hash==='#main')return;
+    if(location.hash==='#main'&&event)return;
     const token=++routeToken;
     const fromEssence = document.body.classList.contains('in-essence');
-    const essenceRoute = /^#essence(?:\/([^/]*))?$/.exec(location.hash);
+    const hash = (location.hash === '#main' ? '' : location.hash) || directRoute || '';
+    const essenceRoute = /^#essence(?:\/([^/]*))?$/.exec(hash);
     setReaderView(Boolean(essenceRoute));
     if (essenceRoute) {
       renderEssence(essenceRoute[1]);
       if (event?.type === 'hashchange') $('#main').focus({preventScroll:true});
       return;
     }
-    const params=new URLSearchParams(location.hash.slice(1));
+    const params=new URLSearchParams(hash.slice(1));
     const requested=params.get('post');const entry=catalog.articles.find(a=>a.post_id===requested)||catalog.articles[0];
     if(!entry){$('#article-header').innerHTML='<div class="paper empty">閱讀庫尚無上架文章。完成收集後執行上架流程即可加入。</div>';$('#content').innerHTML='';$('#outline').innerHTML='';document.title='留白｜討論閱讀庫';renderLibrary();return;}
     if(requested&&!catalog.articles.some(a=>a.post_id===requested))toast('此文章尚未上架，已開啟閱讀庫第一篇。');
@@ -537,6 +562,8 @@
     else if(b.dataset.tab){state.tab=b.dataset.tab;renderTab();}
     else if(b.dataset.jump){e.preventDefault();jump(b.dataset.jump);}
     else if(b.dataset.about){showAbout(b.dataset.about);}
+    else if(b.dataset.sharePath){showShare(b.dataset.sharePath);}
+    else if(b.id==='copy-share-url'){await copyShareURL();}
     else if(b.dataset.expand){state.expanded.has(b.dataset.expand)?state.expanded.delete(b.dataset.expand):state.expanded.add(b.dataset.expand);renderComments();}
     else if(b.dataset.expandText){const floor=b.dataset.expandText;state.textExpanded.has(floor)?state.textExpanded.delete(floor):state.textExpanded.add(floor);const expanded=state.textExpanded.has(floor);document.querySelector(`[data-text-floor="${floor}"]`)?.classList.toggle('expanded',expanded);b.textContent=expanded?'收合留言 ↑':'展開全文 ↓';b.setAttribute('aria-expanded',expanded);measureText();if(!expanded)b.closest('.comment').scrollIntoView({block:'nearest',behavior:'instant'});}
     else if(b.dataset.view){state.view=b.dataset.view;state.page=1;renderRead();}

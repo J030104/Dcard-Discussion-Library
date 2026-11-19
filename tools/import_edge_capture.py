@@ -149,7 +149,7 @@ def select_progress(root, post_id, digest):
         for batch in batches:
             if batch.get('edge_capture_sha256') == digest:
                 return path, progress, batches, True
-        if not progress['finished']:
+        if not progress['finished'] and not progress.get('superseded_by'):
             active.append((path, progress, batches))
     if len(active) > 1:
         raise ValueError(f'{post_id} 有多份未完成的進度，請先核對 STATE')
@@ -181,6 +181,11 @@ def promotes_verification(batch, previous):
 def import_capture(root, capture, tags, refresh):
     root = root.resolve()
     batch, floors = capture_batch(capture)
+    with ws.write_lock(root):
+        return import_batch(root, batch, floors, tags, refresh)
+
+
+def import_batch(root, batch, floors, tags, refresh):
     post_id = batch['post_id']
     topics, articles = ws.load_catalog(root)
     if set(tags) - topics.keys():
@@ -190,9 +195,12 @@ def import_capture(root, capture, tags, refresh):
     if progress and progress['finished']:
         print(f'{post_id} 此批已保存並完成')
         return
+    if progress and progress.get('superseded_by'):
+        print(f'{post_id} 此批已保存於歷史觀察，請接續 {progress["superseded_by"]}')
+        return
     if article and ws.parse_url(article['source_url'])[2] != batch['source_url']:
         raise ValueError(f'{post_id} 已登錄的網址與 Edge 收集不符')
-    if article and article.get('reader', {}).get('published') and not refresh:
+    if article and article.get('reader', {}).get('published') and not refresh and not saved:
         print(f'{post_id} 已有上架快照，沿用既有資料')
         return
     if progress and (progress['collect_about'] or any('edge_capture_sha256' not in b for b in batches)):
@@ -225,9 +233,9 @@ def import_capture(root, capture, tags, refresh):
         with tempfile.TemporaryDirectory() as scratch:
             batch_path = Path(scratch) / 'batch.json'
             batch_path.write_text(ws.dump(batch), encoding='utf-8')
-            collection.add(root, relative, batch_path)
+            collection.add_batch(root, relative, batch_path)
     if batch['completion']['verified']:
-        collection.finish(root, relative)
+        collection.finish_session(root, relative, publish_partial=False)
     else:
         record_incomplete(root, post_id, relative, batch)
         manifest = root / 'discussions' / post_id / 'article.json'

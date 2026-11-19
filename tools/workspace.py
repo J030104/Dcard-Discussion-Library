@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local Dcard workspace catalog; standard library only, no network access."""
 import argparse
+from contextlib import contextmanager
 import datetime as dt
 import json
 import os
@@ -233,6 +234,21 @@ def atomic_write(path, content):
             Path(name).unlink()
 
 
+@contextmanager
+def write_lock(root):
+    """Serialize tool writes to manifests, collection progress and derived files."""
+    with (root / '.workflow.lock').open('a+b') as handle:
+        if os.name == 'nt':
+            import msvcrt
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle, fcntl.LOCK_EX)
+        # Closing the handle releases the lock even if a command is interrupted.
+        yield
+
+
 def rebuild(root):
     topics, articles = load_catalog(root)
     import reader
@@ -292,9 +308,11 @@ def main():
     root = args.root.resolve()
     try:
         if args.command == 'init':
-            init_article(root, args)
+            with write_lock(root):
+                init_article(root, args)
         elif args.command == 'index':
-            print(f'已更新索引：{rebuild(root)} 篇文章。')
+            with write_lock(root):
+                print(f'已更新索引：{rebuild(root)} 篇文章。')
         else:
             topics, articles = load_catalog(root)
             if args.command == 'check':

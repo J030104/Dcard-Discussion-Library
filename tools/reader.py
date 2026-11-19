@@ -220,13 +220,15 @@ def main():
     args = parser.parse_args()
     root = args.root.resolve()
     try:
-        files = generate(root)
         if args.command == 'build':
-            for path, content in files.items():
-                ws.atomic_write(root / path, content)
+            with ws.write_lock(root):
+                files = generate(root)
+                for path, content in files.items():
+                    ws.atomic_write(root / path, content)
             print(f'閱讀網站已更新：{len(files)-1} 篇；直接開啟 index.html。')
         else:
-            stale = [p for p, content in files.items() if not (root / p).is_file() or (root / p).read_text() != content]
+            files = generate(root)
+            stale = [p for p, content in files.items() if not (root / p).is_file() or (root / p).read_text(encoding='utf-8') != content]
             if stale:
                 raise ValueError('閱讀網站資料過期，請執行 reader.py build：' + '、'.join(stale))
             for path in ('index.html', 'web/app.js', 'web/style.css'):
