@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Run the local checks and exercise the workflow with synthetic content."""
 import argparse
-from collections import Counter
+from collections import defaultdict
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -76,7 +77,8 @@ def check_local(root):
 
 
 def check_progress(root):
-    active = Counter()
+    active = defaultdict(list)
+    completed = {}
     issues = []
     for path in (root / 'discussions').glob('*/raw/*/progress.json'):
         data = json.loads(path.read_text(encoding='utf-8'))
@@ -89,9 +91,17 @@ def check_progress(root):
         if data['finished'] or link:
             if not link or not (root / link).is_file():
                 issues.append(f'{path.relative_to(root)} 的快照或替代進度路徑無效')
+            elif data['finished'] and json.loads((root / link).read_text(encoding='utf-8')).get('complete') is True:
+                started = datetime.fromisoformat(data['started_at'])
+                post_id = data['post_id']
+                completed[post_id] = max(started, completed.get(post_id, started))
         else:
-            active[data['post_id']] += 1
-    issues.extend(f'{post_id} 有 {number} 份待接續進度，請核對 STATE' for post_id, number in active.items() if number > 1)
+            active[data['post_id']].append(datetime.fromisoformat(data['started_at']))
+    for post_id, starts in active.items():
+        if len(starts) > 1:
+            issues.append(f'{post_id} 有 {len(starts)} 份待接續進度，請核對 STATE')
+        if post_id in completed and any(started < completed[post_id] for started in starts):
+            issues.append(f'{post_id} 已有較新且完成核對的快照，請核對待接續的舊進度')
     if issues:
         raise ValueError('；'.join(issues))
     print(f'收集進度檢查通過，{len(active)} 篇待接續。', flush=True)
@@ -149,6 +159,7 @@ def smoke(root):
         command('workspace', 'index')
         command('workspace', 'check')
         command('reader', 'check')
+        check_progress(scratch)
         result = command('workspace', 'search', title, capture_output=True).stdout.decode('utf-8')
         catalog = (scratch / 'web/data/catalog.js').read_text(encoding='utf-8')
         article_data = (scratch / f'web/data/{post_id}.js').read_text(encoding='utf-8')
