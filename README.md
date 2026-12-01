@@ -15,7 +15,7 @@ AI 助手負責搜尋、閱讀與分析；爬聞提供可接續的檔案結構�
 
 | 先看有來源的整理 | 想深入，再回到討論 |
 | --- | --- |
-| [![實際論點分析畫面](docs/screenshots/analysis.jpg)](demo/index.html#analysis) | [![實際討論導讀畫面](docs/screenshots/reader.jpg)](demo/index.html#read) |
+| [![實際論點分析畫面](docs/screenshots/analysis.jpg)](docs/screenshots/analysis.jpg) | [![實際討論導讀畫面](docs/screenshots/reader.jpg)](docs/screenshots/reader.jpg) |
 | 兩則建議都談燜煮；選粉只是其中一則的分支。原作者說會試，不能當成已成功。 | 保留必要短引文與原創轉述，點 B1、B1-1、B2 可回原樓層，而不必公開重刊整串。 |
 
 這是 **2026-12-01 UTC 當次觀察的 3 個留言位置**，不是完整抓取、即時資料或烹調實驗。其餘側欄篇名和數字已標明虛構示範。示範不含完整正文、完整留言、作者識別或原圖。[來源與範圍](docs/DEMO_SOURCE.md)。
