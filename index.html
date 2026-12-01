@@ -2,35 +2,38 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="私人的文章與討論閱讀庫，保留原文、回覆串和論點分析。">
-  <title>留白｜討論閱讀庫</title>
+  <meta name="description" content="爬聞 Crawwl，收藏文章、閱讀討論與梳理觀點。">
+  <title>爬聞 Crawwl</title>
+  <link rel="icon" type="image/svg+xml" href="web/assets/crawwl-favicon.svg?v=6">
+  <link rel="icon" type="image/png" sizes="32x32" href="web/assets/favicon-32.png?v=6">
   <link rel="stylesheet" href="web/style.css">
   <script defer src="web/data/catalog.js"></script><script defer src="web/app.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到主要內容</a>
   <header class="topbar">
-    <a class="brand" href="#"><span class="brand-mark">白</span><span>留白 <small>討論閱讀庫</small></span></a>
-    <label class="site-search"><span aria-hidden="true">⌕</span><input id="article-search" type="search" placeholder="搜尋文章、主題或文章 ID" aria-label="搜尋文章"></label>
-    <a id="essence-link" href="#essence" hidden>精華</a>
+    <a class="brand" href="index.html" aria-label="爬聞 Crawwl 首頁"><img src="web/assets/crawwl-logo.svg?v=6" width="325" height="118" alt="爬聞 Crawwl"></a>
+    <label class="site-search"><input id="article-search" type="search" placeholder="搜尋文章、主題或文章 ID" aria-label="搜尋文章"></label>
     <span class="private-badge"><i></i> 私人收藏</span>
   </header>
   <div class="layout">
     <aside id="article-sidebar" class="sidebar" aria-label="文章與分類">
+      <details id="essence-accordion" hidden>
+        <summary id="essence-link">精華</summary>
+        <nav id="essence-topics" aria-label="最近更新精華"></nav>
+      </details>
       <div class="side-title">我的閱讀庫 <span id="library-count"></span></div>
       <nav id="categories" aria-label="Dcard 看板與板內分類"></nav>
       <div class="side-title articles-label">文章 <span id="list-count"></span></div>
       <label class="list-sort-label">排列 <select id="article-sort" aria-label="文章排序"><option value="updated">最近整理</option><option value="title">標題</option><option value="likes">文章按讚數</option><option value="comments">留言數</option><option value="published">發布時間（有完整日期者）</option></select></label>
       <div id="article-list"></div>
+      <a id="view-all-articles" class="view-all" href="#library">查看全部文章</a>
       <div class="side-footer">讓原文與觀點各有位置。<br><a href="docs/收集與上架流程.md" target="_blank">收集與上架說明 ↗</a></div>
-    </aside>
-    <aside id="essence-sidebar" class="sidebar" aria-label="精華主題" hidden>
-      <nav id="essence-topics" aria-label="精華主題"></nav>
     </aside>
     <main id="main" tabindex="-1"><div id="article-header"></div>
       <nav id="tabs" class="tabs" aria-label="閱讀內容" hidden>
         <button data-tab="read" class="active" aria-current="page">原文與回覆</button>
-        <button data-tab="analysis">論點分析 <span>↗</span></button>
+        <button data-tab="analysis">論點分析</button>
         <button data-tab="record">資料與收集紀錄</button>
       </nav>
       <div id="content"></div>

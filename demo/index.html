@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="爬聞 Crawwl：先讀有來源的整理，再回到值得細看的討論。公開案例導讀示範。">
+<title>煎餃討論導讀｜爬聞 Crawwl</title>
+<link rel="icon" href="../web/assets/crawwl-favicon.svg"><link rel="stylesheet" href="../web/style.css"><link rel="stylesheet" href="style.css">
+<script defer src="data.js"></script><script defer src="app.js"></script>
+</head><body class="demo">
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="topbar"><a class="brand" href="#read" aria-label="爬聞 Crawwl 示範首頁"><img src="../web/assets/crawwl-logo.svg" width="325" height="118" alt="爬聞 Crawwl"></a><label class="site-search"><input id="library-search" type="search" aria-label="搜尋示範清單" placeholder="搜尋示範清單"></label><span class="demo-badge">公開案例導讀</span><a class="workspace-link" href="../index.html">開啟自己的閱讀庫</a></header>
+<div class="demo-layout">
+<aside class="demo-sidebar" aria-label="示範閱讀清單"><details class="demo-essence"><summary>精華</summary><p>跨篇精華可由 AI 整理後加入；本案例只展示單篇導讀。</p><a href="../templates/essence.json">查看精華格式</a></details><div class="demo-side-heading"><span>我的閱讀庫</span><span>示範</span></div><p class="side-caption">一篇實際來源，三個虛構篇名。<br>這裡不是即時 Dcard 資料。</p><div id="demo-library"></div><p id="library-result" class="side-caption" role="status"></p><div class="side-prompt"><span class="mini-label">讓 AI 幫你讀</span><p>「幫我看這串的共識、分歧，還有哪裡沒說清楚。記得附來源。」</p><a href="../docs/收集與上架流程.md">查看完整工作流</a></div></aside>
+<main id="main" tabindex="-1"><header class="demo-article-header"><div class="source-eyebrow"><span>烹飪 <span class="separator">/</span> 實際公開案例</span><a id="source-link" target="_blank" rel="noreferrer noopener">Dcard 原帖 ↗</a></div><h1>底部焦黃，上層卻還沒熟？</h1><div class="demo-subtitle"><span>來源：#料理 請益煎餃</span><span>觀察 3 個留言位置</span></div><p class="scope-line">原創轉述與 AI 分析示範，不重刊完整文章或留言。</p></header>
+<nav class="demo-tabs" aria-label="示範閱讀內容"><a href="#read" data-tab="read">討論導讀</a><a href="#analysis" data-tab="analysis">論點分析 <span>先看整理</span></a><button id="copy-page" type="button" aria-label="複製示範頁連結" title="複製示範頁連結"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7.7 10.8 8.1-4.6m-8.1 7 8.1 4.6"/><circle cx="5.3" cy="12" r="2.7"/><circle cx="18.2" cy="5" r="2.7"/><circle cx="18.2" cy="19" r="2.7"/></svg></button></nav>
+<div id="demo-content"></div><footer class="demo-bottom-note">以 2026-12-01 UTC 的當次可見內容為限。這個小型案例展示整理方法，不代表完整抓取、即時資料或實驗驗證。</footer>
+</main>
+<aside class="demo-outline" aria-label="本篇導覽"><span class="mini-label">本篇可以先看</span><a href="#analysis">先讀共識與分支</a><a href="#read">回到來源導讀</a><a href="../docs/DEMO_SOURCE.md">觀察範圍與來源</a><div class="source-count"><strong>2 <span>則做法建議</span></strong><strong>1 <span>則原作者回應</span></strong><p>三個位置，不等於三個獨立支持者。</p></div><p class="outline-explainer">AI 把相近的說法放在一起，也把缺少的條件留下來；想深入時，仍能回原樓層核對。</p></aside>
+</div><div id="demo-toast" role="status" aria-live="polite"></div>
+</body></html>

@@ -10,19 +10,24 @@
   const unknown = v => v === null || v === undefined || v === '' ? '未收集' : esc(v);
   const safeURL = value => { try { const u = new URL(value, document.baseURI || location.href); return ['http:', 'https:', 'file:'].includes(u.protocol) ? u.href : '#'; } catch { return '#'; } };
   const link = (url, text, cls='') => `<a class="${cls}" href="${esc(safeURL(url))}" target="_blank" rel="noreferrer noopener">${esc(text)}</a>`;
+  document.addEventListener('keydown',e=>{if(e.key==='Tab')document.body.classList.add('keyboard-navigation');},true);
+  document.addEventListener('pointerdown',()=>document.body.classList.remove('keyboard-navigation'),true);
   const natural = (a,b) => a.localeCompare(b,'zh-Hant',{numeric:true});
   let savedPageSize=100;
   try { const n=Number(localStorage.getItem('liubai-comments-per-page')); if(Number.isInteger(n)&&n>=1&&n<=1000)savedPageSize=n; } catch {}
   const state = {page:1, pageSize:savedPageSize, board:'all', category:'all', article:null, data:null, tab:'read', query:'', sort:'floor', view:'thread', categoryFilter:'', op:false, substantive:false, expanded:new Set(), textExpanded:new Set(), globalQuery:'', articleSort:'updated'};
   const canEditCategories = ['http:', 'https:'].includes(location.protocol) && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  let analysisObserver;
   let routeToken = 0, toastTimer, navigationComments=[], navigationPages=new Map(), previewIndex=0, scrollFrame;
   const floorNavigator=$('#floor-navigator');
   const essenceLink=$('#essence-link');
+  const SIDEBAR_ARTICLE_LIMIT = 5;
   const publicReader = Boolean($('meta[name="reader-public"]')?.content);
+  $('.brand').href = publicReader ? '/' : 'index.html';
   const directRoute = $('meta[name="reader-route"]')?.content;
   if(directRoute) $('.skip').href = new URL('#main', location.href).href;
   function shareButton(path) {
-    return publicReader ? `<button type="button" class="share-button" data-share-path="${esc(path)}">分享</button>` : '';
+    return publicReader ? `<button type="button" class="share-button" data-share-path="${esc(path)}" aria-label="分享這一頁" title="分享這一頁"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7.7 10.8 8.1-4.6m-8.1 7 8.1 4.6"/><circle cx="5.3" cy="12" r="2.7"/><circle cx="18.2" cy="5" r="2.7"/><circle cx="18.2" cy="19" r="2.7"/></svg></button>` : '';
   }
   function showShare(path) {
     const input = $('#share-url');
@@ -101,17 +106,42 @@
     closeBoardMenu();
     $('#library-count').textContent=catalog.articles.length;
     const category = (board,id,name,count,child=false) => {const active=state.board===board&&state.category===id;return `<button class="category ${child?'board-child':''} ${active?'active':''}" data-board="${esc(board)}" data-category="${esc(id)}" aria-pressed="${active}"><span>${esc(name)}</span><span>${count}</span></button>`;};
-    $('#categories').innerHTML=category('all','all','▤　全部文章',catalog.articles.length)+(catalog.boards||[]).map(b=>{
+    $('#categories').innerHTML=category('all','all','▤　全部文章',catalog.articles.length)+(catalog.boards||[]).filter(b=>catalog.articles.some(a=>a.board===b.id)).sort((a,b)=>(a.kind==='personal')-(b.kind==='personal')).map(b=>{
       const articles=catalog.articles.filter(a=>a.board===b.id);
-      return `<div class="board-group"><button class="category board-trigger ${state.board===b.id?'active':''}" data-board-menu aria-expanded="false" aria-controls="board-flyout"><span>${esc(b.name)}</span><span class="board-count">${articles.length}<span aria-hidden="true">›</span></span></button><template><div class="board-flyout-title">${esc(b.name)}</div>${category(b.id,'all','看板全部文章',articles.length,true)}${(b.categories||[]).map(c=>category(b.id,c.id,c.name,articles.filter(a=>a.board_categories?.includes(c.id)).length,true)).join('')}${category(b.id,'uncategorized','未分類',articles.filter(a=>!a.board_categories?.length).length,true)}<button class="add-category" data-manage-board="${esc(b.id)}">＋ 管理板內分類</button></template></div>`;
+      return `${b.kind==='personal'?'<div class="source-group-label">其他來源</div>':b.kind==='unknown'?'<div class="source-group-label">看板待確認</div>':''}<div class="board-group"><button class="category board-trigger ${state.board===b.id?'active':''}" data-board-menu aria-expanded="false" aria-controls="board-flyout"><span>${esc(b.name)}</span><span class="board-count">${articles.length}<span aria-hidden="true">›</span></span></button><template><div class="board-flyout-title">${esc(b.name)}</div>${category(b.id,'all',b.kind==='personal'?'個人頁全部文章':'看板全部文章',articles.length,true)}${(b.categories||[]).map(c=>category(b.id,c.id,c.name,articles.filter(a=>a.board_categories?.includes(c.id)).length,true)).join('')}${category(b.id,'uncategorized','未分類',articles.filter(a=>!a.board_categories?.length).length,true)}<button class="add-category" data-manage-board="${esc(b.id)}">＋ 管理板內分類</button></template></div>`;
     }).join('');
-    const articles=filteredArticles();$('#list-count').textContent=articles.length;
-    $('#article-list').innerHTML=articles.map(a=>`<button class="article-card ${state.article?.post_id===a.post_id?'active':''}" data-article="${a.post_id}" ${state.article?.post_id===a.post_id?'aria-current="page"':''}><small>${esc(a.board_name||a.board)} · ${a.post_date?esc(a.post_date):'發布時間未收集'}</small><strong>${esc(a.title)}</strong><small>♡ ${unknown(a.likes)}　·　${a.slots} 個留言位置</small><div class="card-note">${esc(a.status)} <span class="dot">／</span> 整理於 ${esc(a.updated_on)}</div></button>`).join('')||'<div class="empty">這個分類沒有符合的文章。</div>';
+    const articles=filteredArticles();$('#list-count').textContent=articles.length>SIDEBAR_ARTICLE_LIMIT?`前 ${SIDEBAR_ARTICLE_LIMIT} / ${articles.length}`:articles.length;
+    $('#view-all-articles').href=libraryHash();
+    $('#view-all-articles').textContent=`查看全部 ${articles.length} 篇`;
+    $('#article-list').innerHTML=articles.slice(0,SIDEBAR_ARTICLE_LIMIT).map(a=>`<button class="article-card ${state.article?.post_id===a.post_id?'active':''}" data-article="${a.post_id}" ${state.article?.post_id===a.post_id?'aria-current="page"':''}><small>${esc(a.board_name||'看板待確認')} · ${a.post_date?esc(a.post_date):'發布時間未收集'}</small><strong>${esc(a.title)}</strong><small>♡ ${unknown(a.likes)}　·　${a.slots} 個留言位置</small><div class="card-note">${esc(a.status)} <span class="dot">／</span> 整理於 ${esc(a.updated_on)}</div></button>`).join('')||'<div class="empty">這個分類沒有符合的文章。</div>';
+  }
+  function libraryHash() {
+    const params=new URLSearchParams();
+    if(state.board!=='all')params.set('board',state.board);
+    if(state.category!=='all')params.set('category',state.category);
+    return '#library'+(params.size?'?'+params:'');
+  }
+  function openLibrary() {
+    const hash=libraryHash();
+    if(location.hash===hash)route();else location.hash=hash;
   }
   function selectCategory(board,id) {
-    state.board=board;state.category=id;renderLibrary();const entries=filteredArticles();
-    if(!entries.length){++routeToken;state.article=null;state.data=null;$('#article-header').innerHTML='<div class="paper empty">這個分類目前沒有符合的文章。</div>';$('#content').innerHTML='';$('#outline').innerHTML='';floorNavigator.hidden=true;$('#tabs').hidden=true;return;}
-    if(!entries.some(a=>a.post_id===state.article?.post_id))navigate(entries[0].post_id);
+    state.board=board;state.category=id;
+    if(board==='all'){state.globalQuery='';$('#article-search').value='';}
+    openLibrary();
+  }
+  function renderCatalogue() {
+    state.article=null;state.data=null;
+    $('#tabs').hidden=true;floorNavigator.hidden=true;$('#outline').innerHTML='';
+    navigationComments=[];navigationPages.clear();
+    renderLibrary();
+    const articles=filteredArticles(), board=catalog.boards?.find(b=>b.id===state.board);
+    const category=board?.categories?.find(c=>c.id===state.category);
+    const title=board ? board.name+(category?' · '+category.name:state.category==='uncategorized'?' · 未分類':'') : '全部文章';
+    $('#article-header').innerHTML=`<header class="article-heading catalogue-heading"><div class="eyebrow">我的閱讀庫 <span>${articles.length} 篇文章</span></div><h1>${esc(title)}</h1>${state.globalQuery?`<div class="subtitle search-summary"><span>搜尋「${esc(state.globalQuery)}」</span><button type="button" class="text-button" data-clear-article-search>清除搜尋</button></div>`:''}</header>`;
+    $('#content').innerHTML=articles.length?`<div class="catalogue-list">${articles.map(a=>`<article class="catalogue-card"><div class="subtitle"><span>${esc(a.board_name||'看板待確認')}</span><span>整理於 ${esc(a.updated_on)}</span></div><div class="title-share-row"><h2><a class="stretched-link" href="${esc(articleHash(a.post_id))}">${esc(a.title)}</a></h2>${shareButton('/p/'+a.post_id+'/')}</div><div class="subtitle"><span>♡ ${unknown(a.likes)}</span><span>${a.slots} 個留言位置</span>${a.status==='可閱讀'?'':`<span>${esc(a.status)}</span>`}</div></article>`).join('')}</div>`:'<div class="paper empty">沒有符合的文章，請調整搜尋或分類。</div>';
+    document.title=title+'｜爬聞 Crawwl';
+    window.scrollTo(0,0);
   }
   function articleHash(id, floor) {
     const hash = new URLSearchParams({post:id});
@@ -127,7 +157,7 @@
   }
   function renderHeader() {
     const a=state.article,d=state.data;
-    $('#article-header').innerHTML=`<header class="article-heading"><div class="eyebrow"><span>DISCUSSION LIBRARY <span class="dot">／</span> ${esc(a.board_name||a.board)}</span>${link(a.source_url,'Dcard 原頁 ↗')}</div><div class="heading-with-share"><h1>${esc(a.title)}</h1>${shareButton('/p/'+a.post_id+'/')}</div><div class="subtitle"><span>${d.post.date_display?'發布於 '+esc(d.post.date_display):'發布時間未收集'}${!d.post.date_iso&&d.post.date_display?'（年份未知）':''}</span><span class="dot">·</span><span>${d.comments.length} 個留言位置</span><span class="dot">·</span><span>快照 ${unknown(d.collection.collected_date)}</span></div><div class="topics">${(a.board_categories||[]).map(id=>`<span class="chip">${esc(catalog.boards?.find(b=>b.id===a.board)?.categories.find(c=>c.id===id)?.name||id)}</span>`).join('')}<button class="text-button" data-manage-board="${esc(a.board)}" data-assign-post="${a.post_id}">整理板內分類</button></div></header>`;
+    $('#article-header').innerHTML=`<header class="article-heading"><div class="eyebrow"><span><a href="#library">全部文章</a> <span class="dot">／</span> ${esc(a.board_name||'看板待確認')}</span><span class="heading-actions">${link(a.source_url,'Dcard 原頁 ↗')}</span></div><div class="heading-with-share"><h1>${esc(a.title)}</h1>${shareButton('/p/'+a.post_id+'/')}</div><div class="article-meta-row"><div class="subtitle"><span>${d.post.date_display?'發布於 '+esc(d.post.date_display):'發布時間未收集'}${!d.post.date_iso&&d.post.date_display?'（年份未知）':''}</span><span class="dot">·</span><span>${d.comments.length} 個留言位置</span><span class="dot">·</span><span>快照 ${unknown(d.collection.collected_date)}</span></div><div class="topics">${(a.board_categories||[]).map(id=>`<span class="chip">${esc(catalog.boards?.find(b=>b.id===a.board)?.categories.find(c=>c.id===id)?.name||id)}</span>`).join('')}<button class="text-button" data-manage-board="${esc(a.board)}" data-assign-post="${a.post_id}">整理板內分類</button></div></div><nav class="compact-read-nav" aria-label="閱讀導覽"><a href="#" data-top>文章開頭</a><a href="#" data-comments>留言與回覆</a></nav></header>`;
     $('#tabs').hidden=false;
     $('#outline').innerHTML=`<div class="outline-title">閱讀導覽</div><a href="#" class="outline-link" data-top>↑ 文章開頭</a><a href="#" class="outline-link" data-comments>↓ 留言與回覆</a><div class="outline-title" style="margin-top:28px">前往樓層</div><form class="jump-form"><input name="floor" aria-label="跳到樓層" placeholder="B7-41" required><button>前往</button></form><div class="outline-title" style="margin-top:28px">閱讀偏好</div><button id="font-toggle" class="text-button">${document.body.classList.contains('large')?'切回一般字體':'切換為較大字體'}</button>`;
   }
@@ -289,6 +319,7 @@
   }
   function paginationHTML(total,position) {
     const pages=state.pageCount;
+    if(pages<=1)return '';
     return `<nav class="pagination" aria-label="留言分頁${position==='top'?'（上方）':'（下方）'}"><button data-page="${state.page-1}" ${state.page===1?'disabled':''}>← 上一頁</button><form class="page-form"><label>第 <input type="number" name="page" aria-label="前往頁碼${position==='top'?'（上方）':'（下方）'}" min="1" max="${pages}" step="1" value="${state.page}" required> / ${pages} 頁</label><button class="text-button">前往</button></form><button data-page="${state.page+1}" ${state.page===pages?'disabled':''}>下一頁 →</button></nav>`;
   }
   function renderComments() {
@@ -310,7 +341,7 @@
     document.querySelectorAll('[data-pagination]').forEach(node=>{node.innerHTML=paginationHTML(matched.length,node.dataset.pagination);});
     measureText();
     $('#result-count').textContent=`符合 ${matched.length} / ${all.length} 個位置 · 本頁 ${matched.length?offset+1:0}–${offset+pageComments.length}${contextCount?' · 另附 '+contextCount+' 則父層脈絡（不計入每頁則數）':''}`;
-    $('#sort-note').textContent=state.sort.startsWith('date')?'無年份的日期僅比較顯示月日；不推測跨年先後。':state.view==='thread'?'每頁至少達到設定則數後，讀完完整回覆串才換頁；最後一頁保留餘下留言。':'以完整回覆串分頁；本頁依選定方式排序。';
+    $('#sort-note').textContent=state.sort.startsWith('date')?'無年份的日期僅比較顯示月日；不推測跨年先後。':state.pageCount>1?'每頁保留完整回覆串。':'';
     renderFloorNavigator(matched);
   }
   function applyPageSize() {
@@ -387,7 +418,26 @@
     const profileEntries=Object.entries(d.profiles||{});
     $('#content').innerHTML=`<section class="paper records"><h2>資料與收集紀錄</h2><dl><dt>文章 ID</dt><dd>${d.post_id}</dd><dt>留言快照</dt><dd>${unknown(c.collected_at||c.collected_date)} ${unknown(c.timezone)}</dd><dt>收集方法</dt><dd>${unknown(c.method)}</dd><dt>補充欄位觀察</dt><dd>${unknown(s.observed_at)} ${s.timezone?esc(s.timezone):''}</dd><dt>補查範圍</dt><dd>${unknown(s.coverage)}</dd><dt>文章發布時間</dt><dd>${unknown(d.post.date_display)}${!d.post.date_iso?'；完整年份未取得':''}</dd><dt>文章編輯狀態</dt><dd>${editedLabel(d.post.edited)}</dd></dl><h3>快照範圍</h3><pre>${esc(JSON.stringify(c.coverage,null,2))}</pre>${c.batches?'<h3>分批收集進度</h3><pre>'+esc(JSON.stringify(c.batches,null,2))+'</pre>':''}<h3>限制與未取得內容</h3><ul>${[...(c.limitations||[]),...(s.limitations||[])].map(t=>'<li>'+esc(t)+'</li>').join('')}</ul><h3>卡稱 About</h3>${profileEntries.length?profileEntries.map(([handle,p])=>`<p><button class="text-button" data-about="${esc(handle)}">${esc(p.display_name||handle)} @${esc(handle)} · 查看 About</button></p>`).join(''):'<p>尚未取得可核對的卡稱 About。</p>'}<h3>原始資料與既有成果</h3>${d.source_paths.map(p=>link(p,p,'file-link')).join('')}${d.artifacts.map(a=>link(a.path,a.role==='report'?'完整論點分析報告':a.role==='comment_table'?'逐則整理 CSV':'完整留言與分析 JSON','file-link')).join('')}<p>原文、AI 分析、使用者觀點分開保存；本機檢查不代表已重新查證網站或報告結論。</p></section>`;
   }
+  function fitAnalysisReport(frame) {
+    frame.addEventListener('load',()=>{
+      if(!frame.isConnected)return;
+      try {
+        const doc=frame.contentDocument;
+        if(!doc?.body)return;
+        const resize=()=>{
+          if(!frame.isConnected)return;
+          const style=frame.contentWindow.getComputedStyle(doc.body);
+          const height=doc.body.getBoundingClientRect().height+parseFloat(style.marginTop||0)+parseFloat(style.marginBottom||0);
+          frame.style.height=Math.max(240,Math.ceil(height))+'px';
+        };
+        resize();
+        analysisObserver?.disconnect();analysisObserver=new ResizeObserver(resize);analysisObserver.observe(doc.body);
+        doc.fonts?.ready.then(resize);
+      } catch { /* File-origin restrictions keep the usable scrollable fallback. */ }
+    },{once:true});
+  }
   function renderTab() {
+    analysisObserver?.disconnect();analysisObserver=null;
     floorNavigator.hidden=state.tab!=='read';
     document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===state.tab);if(b.dataset.tab===state.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
     if(state.tab==='read')renderRead();
@@ -396,7 +446,8 @@
       const report=state.data.artifacts.find(a=>a.role==='report');
       const date=report?.analysis_date||state.data.analysis_metadata?.analysis_date;
       const scope=report?.verification_scope||state.data.analysis_metadata?.verification_scope;
-      $('#content').innerHTML=report?`<div class="report-top">${link(report.path,'另開完整報告 ↗')}${date?`<br><small>${esc(date)} · ${esc(scope||'查證範圍見報告。')}</small>`:''}</div><iframe class="report-frame" title="論點分析報告" src="${esc(safeURL(report.path))}"></iframe>`:'<div class="paper empty">這篇還沒有獨立分析報告。</div>';
+      $('#content').innerHTML=report?`<section class="analysis-report" aria-label="論點分析"><a class="report-open" href="${esc(safeURL(report.path))}" target="_blank" rel="noreferrer noopener" aria-label="另開完整論點分析報告" title="另開完整論點分析報告">↗</a><span class="visually-hidden" id="report-context">${esc(date||'')} ${esc(scope||'查證範圍見報告。')}</span><iframe class="report-frame" title="論點分析報告" aria-describedby="report-context" src="${esc(safeURL(report.path))}"></iframe></section>`:'<div class="paper empty">這篇還沒有獨立分析報告。</div>';
+      const frame=$('.analysis-report .report-frame');if(frame)fitAnalysisReport(frame);
     }
   }
   function resetFilters() {state.page=1;state.query='';state.categoryFilter='';state.op=false;state.substantive=false;}
@@ -442,13 +493,17 @@
       toast('分類已存回工作區');return true;
     }catch(error){toast(error.message||'無法連線，請確認本機閱讀庫服務仍在執行。');return false;}
   }
+  function renderEssenceNavigation(id) {
+    const recent=[...essence].sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||''))||natural(a.title,b.title)).slice(0,5);
+    $('#essence-topics').innerHTML=recent.map(entry=>`<a class="category essence-recent" href="#essence/${esc(entry.id)}"${entry.id===id?' aria-current="page"':''}><span>${esc(entry.title)}</span><time datetime="${esc(entry.updated)}">${esc(entry.updated)}</time></a>`).join('')+'<a class="essence-more" href="#essence">更多</a>';
+  }
   function setReaderView(inEssence) {
     document.body.classList.toggle('in-essence', inEssence);
-    $('#article-sidebar').hidden = inEssence;
-    $('#essence-sidebar').hidden = !inEssence;
-    essenceLink.hidden = !essence.length;
+    $('#article-sidebar').hidden = false;
+    $('#essence-accordion').hidden = !essence.length;
     if (inEssence) essenceLink.setAttribute('aria-current', 'true');
     else essenceLink.removeAttribute('aria-current');
+    renderEssenceNavigation();
   }
   function essenceSources(sources) {
     return sources.map(source => source.article_id
@@ -496,9 +551,8 @@
     const sectionLinks = topic?.sections.map((section, index) =>
       `<button type="button" class="outline-link" data-essence-section="${index}">${esc(section.title)}</button>`
     ).join('');
-    $('#essence-topics').innerHTML = essence.map(entry =>
-      `<a class="category" href="#essence/${esc(entry.id)}"${entry === topic ? ' aria-current="page"' : ''}>${esc(entry.title)}</a>`
-    ).join('');
+    renderLibrary();
+    renderEssenceNavigation(id);
     $('#article-header').innerHTML = `<header class="article-heading essence-heading">
       ${id ? '<a class="essence-back" href="#essence">← 精華</a>' : ''}
       <div class="heading-with-share"><h1>${esc(topic?.title || (id ? '找不到這個主題' : '精華'))}</h1>${!id || topic ? shareButton(topic ? '/e/'+topic.id+'/' : '/e/') : ''}</div>
@@ -514,13 +568,13 @@
         ${section.columns ? essenceTable(section, `essence-section-${index}`) : section.items.map(essenceItem).join('')}
       </section>`
     ).join('') : (essence.length ? `<div class="essence-list">
-      ${essence.map(entry => `<a class="paper essence-card" href="#essence/${esc(entry.id)}">
-        <h2>${esc(entry.title)}</h2>
+      ${essence.map(entry => `<article class="paper essence-card">
+        <div class="title-share-row"><h2><a class="stretched-link" href="#essence/${esc(entry.id)}">${esc(entry.title)}</a></h2>${shareButton('/e/'+entry.id+'/')}</div>
         <p class="essence-text">${esc(entry.intro)}</p>
         <span class="subtitle">更新於 <time datetime="${esc(entry.updated)}">${esc(entry.updated)}</time></span>
-      </a>`).join('')}
+      </article>`).join('')}
     </div>` : '<p class="paper empty">還沒有精華主題。</p>');
-    document.title = (topic ? topic.title + '・精華' : '精華') + '｜留白討論閱讀庫';
+    document.title = (topic ? topic.title + '・精華' : '精華') + '｜爬聞 Crawwl';
     window.scrollTo(0, 0);
   }
   async function route(event) {
@@ -535,15 +589,23 @@
       if (event?.type === 'hashchange') $('#main').focus({preventScroll:true});
       return;
     }
+    const libraryRoute=/^#library(?:\?(.*))?$/.exec(hash);
+    if(!hash||libraryRoute){
+      const filters=new URLSearchParams(libraryRoute?.[1]||'');
+      state.board=filters.get('board')||'all';state.category=filters.get('category')||'all';
+      renderCatalogue();
+      if(event?.type==='hashchange')$('#main').focus({preventScroll:true});
+      return;
+    }
     const params=new URLSearchParams(hash.slice(1));
     const requested=params.get('post');const entry=catalog.articles.find(a=>a.post_id===requested)||catalog.articles[0];
-    if(!entry){$('#article-header').innerHTML='<div class="paper empty">閱讀庫尚無上架文章。完成收集後執行上架流程即可加入。</div>';$('#content').innerHTML='';$('#outline').innerHTML='';document.title='留白｜討論閱讀庫';renderLibrary();return;}
+    if(!entry){$('#article-header').innerHTML='<div class="paper empty">閱讀庫尚無上架文章。完成收集後執行上架流程即可加入。</div>';$('#content').innerHTML='';$('#outline').innerHTML='';document.title='爬聞 Crawwl';renderLibrary();return;}
     if(requested&&!catalog.articles.some(a=>a.post_id===requested))toast('此文章尚未上架，已開啟閱讀庫第一篇。');
     const change=state.article?.post_id!==entry.post_id;state.article=entry;renderLibrary();
     try {
       const data=await load(entry);if(token!==routeToken)return;state.data=data;
       if(change){state.tab='read';resetFilters();state.expanded=new Set();state.textExpanded=new Set();state.sort='floor';state.page=1;}
-      renderHeader();renderTab();document.title=entry.title+'｜留白討論閱讀庫';
+      renderHeader();renderTab();document.title=entry.title+'｜爬聞 Crawwl';
       if (fromEssence && event?.type === 'hashchange') $('#main').focus({preventScroll:true});
       if(params.get('floor'))jump(params.get('floor'),false);else window.scrollTo(0,0);
     }catch(error){if(token===routeToken)$('#content').innerHTML='<div class="paper empty">'+esc(error.message)+'</div>';}
@@ -555,6 +617,7 @@
       heading?.focus({preventScroll:true});
       heading?.scrollIntoView({block:'start'});
     }
+    else if(b.hasAttribute('data-clear-article-search')){state.globalQuery='';$('#article-search').value='';renderCatalogue();$('#article-search').focus({preventScroll:true});}
     else if(b.dataset.article){e.preventDefault();navigate(b.dataset.article);}
     else if(b.hasAttribute('data-board-menu')){openBoardMenu(b,true);}
     else if(b.dataset.category){selectCategory(b.dataset.board,b.dataset.category);}
@@ -579,8 +642,8 @@
     else if(b.classList.contains('dialog-close')){b.closest('dialog').close();}
   });
   document.addEventListener('submit',async e=>{if(e.target.matches('.page-size-form')){e.preventDefault();applyPageSize();}else if(e.target.matches('.page-form')){e.preventDefault();changePage(Number(new FormData(e.target).get('page')));}else if(e.target.matches('.jump-form,.jump-mobile')){e.preventDefault();jump(new FormData(e.target).get('floor'));}else if(e.target.id==='new-category-form'){e.preventDefault();await mutateCategory({action:'create_category',board:$('#category-dialog').dataset.board,name:new FormData(e.target).get('name')},selectedCategories());}});
-  document.addEventListener('input',e=>{if(e.target.id==='article-search'){state.globalQuery=e.target.value;renderLibrary();}if(e.target.id==='comment-search'){state.query=e.target.value;state.page=1;renderComments();}});
-  document.addEventListener('change',e=>{const el=e.target; if(el.id==='article-sort'){state.articleSort=el.value;renderLibrary();}else if(el.id==='comments-per-page'){applyPageSize();}else if(el.id==='comment-sort'){state.sort=el.value;state.page=1;renderComments();}else if(el.id==='analysis-category'){state.categoryFilter=el.value;state.page=1;renderComments();}else if(el.id==='only-op'){state.op=el.checked;state.page=1;renderComments();}else if(el.id==='only-substantive'){state.substantive=el.checked;state.page=1;renderComments();}});
+  document.addEventListener('input',e=>{if(e.target.id==='article-search'){state.globalQuery=e.target.value;if(state.article||document.body.classList.contains('in-essence'))openLibrary();else renderCatalogue();}if(e.target.id==='comment-search'){state.query=e.target.value;state.page=1;renderComments();}});
+  document.addEventListener('change',e=>{const el=e.target; if(el.id==='article-sort'){state.articleSort=el.value;if(!state.article&&!document.body.classList.contains('in-essence'))renderCatalogue();else renderLibrary();}else if(el.id==='comments-per-page'){applyPageSize();}else if(el.id==='comment-sort'){state.sort=el.value;state.page=1;renderComments();}else if(el.id==='analysis-category'){state.categoryFilter=el.value;state.page=1;renderComments();}else if(el.id==='only-op'){state.op=el.checked;state.page=1;renderComments();}else if(el.id==='only-substantive'){state.substantive=el.checked;state.page=1;renderComments();}});
   $('#about-dialog').addEventListener('click',e=>{if(e.target===$('#about-dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
   window.addEventListener('hashchange',route);route();
   let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(measureText,100);});
