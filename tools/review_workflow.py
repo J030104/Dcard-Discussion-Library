@@ -15,6 +15,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 SHARED_FILES = (
     'index.html', 'web/app.js', 'web/style.css',
+    'web/assets/crawwl-logo.svg', 'web/assets/crawwl-favicon.svg', 'web/assets/favicon-32.png',
+    'tools/test_public_demo.py', 'tools/prepare_reader_export.mjs',
     'templates/article.md', 'templates/collection-batch.json', 'templates/essence.json',
     'templates/state.md', 'templates/viewpoint.md',
     'tools/collection.py', 'tools/import_edge_capture.py', 'tools/reader.py',
@@ -25,6 +27,9 @@ TEMPLATE_FILES = set(SHARED_FILES) | {
     '.gitignore', '.github/workflows/workflow-check.yml', 'AGENTS.md', 'README.md',
     'catalog/boards.json', 'catalog/topics.json', 'discussions/README.md', 'topics/README.md',
     'docs/收集與上架流程.md', 'docs/工作流檢視.md',
+    'demo/index.html', 'demo/app.js', 'demo/style.css', 'demo/data.js',
+    'docs/DEMO_SOURCE.md', 'docs/DEPLOYMENT.md', 'docs/screenshots/reader.jpg', 'docs/screenshots/analysis.jpg',
+    'demo/report.html',
 }
 
 
@@ -54,6 +59,7 @@ def check_template(root, compare, sync=False):
         raise ValueError('範本含未列入同步清單的檔案：' + '、'.join(sorted(extra)))
     if sync:
         for name in SHARED_FILES:
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
             (root / name).write_bytes(shared_content(name))
         visible = git_paths('--cached', '--others', '--exclude-standard')
     missing = TEMPLATE_FILES - visible
@@ -110,7 +116,9 @@ def check_progress(root):
 def smoke(root):
     with tempfile.TemporaryDirectory(prefix='liubai-workflow-') as directory:
         scratch = Path(directory)
-        for name in ('catalog/topics.json', 'templates/article.md', 'templates/state.md', 'index.html', 'web/app.js', 'web/style.css'):
+        for name in ('catalog/topics.json', 'templates/article.md', 'templates/state.md', 'index.html', 'web/app.js', 'web/style.css',
+                     'web/assets/crawwl-logo.svg', 'web/assets/crawwl-favicon.svg', 'web/assets/favicon-32.png',
+                     'tools/prepare_reader_export.mjs'):
             destination = scratch / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / name, destination)
@@ -165,7 +173,20 @@ def smoke(root):
         article_data = (scratch / f'web/data/{post_id}.js').read_text(encoding='utf-8')
         if post_id not in result or '"floor":"B1"' not in catalog or report_path not in article_data:
             raise ValueError('驗收文章搜尋、分析或精華樓層連結失敗')
-    print('完整流程通過，涵蓋新建、分批、未完成不上架、續跑、分析、搜尋與精華回查。', flush=True)
+        # Exercise the portable export on a published synthetic post, not real records.
+        exported = json.loads(run('node', 'tools/prepare_reader_export.mjs', cwd=scratch, capture_output=True).stdout)
+        dist = scratch / 'public-reader-export/dist'
+        if exported['articles'] != 1 or exported['essence'] != 1 or exported['reports'] != 1:
+            raise ValueError('隔離輸出缺少已上架文章、分析或精華')
+        required = ('index.html', f'p/{post_id}/index.html', 'e/test/index.html', report_path,
+                    'web/assets/crawwl-logo.svg', f'web/data/{post_id}.js')
+        if not all((dist / name).is_file() for name in required):
+            raise ValueError('隔離輸出缺少入口或必要資產')
+        leaked = [p for p in dist.rglob('*') if p.is_file() and
+                  ('raw' in p.relative_to(dist).parts or p.name in ('STATE.md', 'article.json', 'input.json', 'hosting.json'))]
+        if leaked:
+            raise ValueError('隔離輸出含私人工作紀錄或主機識別')
+    print('完整流程通過，涵蓋新建、分批、未完成不上架、續跑、分析、搜尋、精華回查與隔離輸出。', flush=True)
 
 
 def main():

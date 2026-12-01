@@ -94,7 +94,7 @@ class ReaderHandler(SimpleHTTPRequestHandler):
             path = '/index.html'
         parts = Path(path.lstrip('/')).parts
         resolved = (ROOT / path.lstrip('/')).resolve()
-        if not resolved.is_relative_to(ROOT) or any(part.startswith('.') for part in parts) or not (path == '/index.html' or parts and parts[0] in {'web', 'outputs', 'docs', 'discussions', 'work'}):
+        if not resolved.is_relative_to(ROOT) or any(part.startswith('.') for part in parts) or not (path in {'/index.html', '/templates/essence.json'} or parts and parts[0] in {'web', 'outputs', 'docs', 'discussions', 'work', 'demo'}):
             self.send_error(404)
             return
         return super().send_head()

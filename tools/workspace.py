@@ -168,7 +168,7 @@ def load_boards(root, articles):
     for article in articles:
         board = article['board']
         if board not in boards:
-            boards[board] = {'id': board, 'name': article.get('board_name') or board, 'categories': []}
+            boards[board] = {'id': board, 'name': article.get('board_name') or '看板待確認', 'kind': 'board' if article.get('board_name') else 'unknown', 'categories': []}
         assigned = article.get('board_categories', [])
         if not isinstance(assigned, list) or not all(isinstance(c, str) for c in assigned) or len(set(assigned)) != len(assigned):
             raise ValueError('board_categories 須為不重複的子分類 ID 陣列')

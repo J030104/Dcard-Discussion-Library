@@ -18,3 +18,7 @@ __pycache__/
 /outputs/
 /work/
 /sites/
+
+# Portable exports are local deliverables, never committed with source records.
+/public-reader-export/
+/dist/
