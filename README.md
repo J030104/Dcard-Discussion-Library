@@ -20,7 +20,7 @@ AI 助手負責搜尋、閱讀與分析；爬聞提供可接續的檔案結構�
 
 這是 **2026-12-01 UTC 當次觀察的 3 個留言位置**，不是完整抓取、即時資料或烹調實驗。其餘側欄篇名和數字已標明虛構示範。示範不含完整正文、完整留言、作者識別或原圖。[來源與範圍](docs/DEMO_SOURCE.md)。
 
-[開啟本機示範](demo/index.html)（下載完整資料夾後直接開啟），或啟動下方服務到 `/demo/`。GitHub 的檔案預覽不會執行互動頁面。
+[開啟本機示範](demo/index.html)（下載完整資料夾後直接開啟），或完成下方設定後到 `/demo/`。GitHub 的檔案預覽不會執行互動頁面。
 
 ## 三種日常用法
 
@@ -34,32 +34,12 @@ AI 助手負責搜尋、閱讀與分析；爬聞提供可接續的檔案結構�
 
 ## 開始使用
 
-需要 **Python 3.10+** 與一般瀏覽器。示範本身可離線閱讀，沒有外部套件或模型服務依賴。
+1. **使用前準備**：備妥 Python 3.10+、瀏覽器，以及能讀寫本機檔案的 AI／Codex 助手。將本專案 clone 或下載到電腦，並用助手開啟該資料夾；私人收藏請放自己的私人儲存庫。搜尋與閱讀外部來源另需助手的瀏覽器／搜尋權限。
+2. **把這段貼給 AI**：
 
-1. 使用 **Use this template** 建立自己的副本，或下載目前分支的 ZIP。要存私人收藏，請使用自己的私人儲存庫。
-2. 在資料夾開啟終端，執行：
+   > 請先讀 AGENTS.md 的「首次設定」，在目前資料夾完成爬聞 Crawwl 的本機設定與檢查，啟動閱讀庫並提供示範入口。保留既有資料，先不上傳或部署；缺少環境或權限時告訴我具體缺什麼。
 
-   ```sh
-   python3 tools/workspace.py index
-   python3 tools/serve_reader.py
-   ```
-
-3. 到 [http://127.0.0.1:8765/demo/](http://127.0.0.1:8765/demo/) 試用導讀與分析；首頁 `/` 是你自己的空白閱讀庫。
-4. 在同一資料夾開啟 AI／Codex 專案，請助手先讀 `AGENTS.md`，再貼來源連結或主題關鍵字。
-
-Windows 可將 `python3` 換成 `py -3`；若缺時區資料，執行 `py -3 -m pip install tzdata`。索引建立後可直接用瀏覽器開 `index.html`，編輯本機分類才需要服務。
-
-<details>
-<summary>用 Git 試看目前預覽分支</summary>
-
-```sh
-git clone --branch crawwl/public-reader-demo https://github.com/J030104/dcard-discussion-library.git
-cd dcard-discussion-library
-python3 tools/workspace.py index
-python3 tools/serve_reader.py
-```
-
-</details>
+3. **[AI 首次設定指引](AGENTS.md#首次設定)**：包含環境確認、啟動指令、驗證與交付方式。
 
 ### 決定資料留在哪裡
 

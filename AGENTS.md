@@ -18,3 +18,22 @@
 - 跨篇整理使用templates/essence.json，把依據連到文章ID／樓層；沒有本機全文時用外部來源URL，不虛構庫內文章。workspace.py index產生精華閱讀資料。
 - 預設本機保存。使用者選擇Sites或其他分享時，再按docs/DEPLOYMENT.md清理封裝、核對來源再散布權及觀眾；不得直接上傳整個工作區或複製他人的hosting識別。
 - demo/、docs/screenshots/與核准品牌可進公開版本；私人discussions/、原始快照、About、工作筆記、catalog/history/、web/data/、Sites身分與憑證不得進Git。
+
+## 首次設定
+
+1. 確認目前工作目錄是使用者開啟的專案副本，內有 `tools/workspace.py`、`index.html` 及 `demo/index.html`。先讀 README 與收集流程；若已有 `discussions/*/article.json`，沿用現有資料，不能重新初始化或清空。demo 不匯入私人收藏。
+2. 確認 Python 3.10+：執行 `python3 --version`；Windows 可用 `py -3 --version`，並在下列指令把 `python3` 換成 `py -3`。核心閱讀與管理工具只用標準函式庫；若出現 `ZoneInfoNotFoundError`，在使用者選定的 Python 環境安裝 `tzdata`（Windows：`py -3 -m pip install tzdata`），再重跑原指令。不要宣稱替使用者安裝了尚未安裝的環境。
+3. 在專案根目錄依序執行：
+
+   ```sh
+   python3 tools/workspace.py index
+   python3 tools/workspace.py check
+   python3 tools/reader.py check
+   python3 tools/serve_reader.py
+   ```
+
+   前三項成功後，讓最後一項留在持續執行的終端／工作階段；服務只綁定 `127.0.0.1`。預設埠被占用時，保留原服務，改用 `python3 tools/serve_reader.py --port 8766`，交付時使用實際埠號。
+4. 驗證首頁 `http://127.0.0.1:8765/` 與示範 `http://127.0.0.1:8765/demo/` 能開啟。新副本的首頁應為 0 篇；既有副本保留原篇數。確認示範能切到「論點分析」並以 B1 導讀回查；精華入口預設收合。若沒有瀏覽器能力，至少檢查 HTTP 回應，明記未做畫面驗收，請使用者自行開啟。索引建立後，也可直接開 `index.html` 或 `demo/index.html` 離線閱讀；編輯分類需要服務。
+5. 回覆實際使用的 Python 版本、檢查結果、可點擊的首頁與示範網址，以及如何關閉服務（Ctrl+C）。明確說明資料留在本機、尚未部署；接著可接收來源連結或主題關鍵字。瀏覽器／搜尋權限不足時不要虛構來源。若助手無法維持常駐服務，交付啟動命令及離線入口，不聲稱網址持續可用。
+
+首次設定不需 Node.js。修改程式時的完整驗收另需 Node.js 20+，執行 `python3 tools/review_workflow.py --template-only`；已有私人資料的副本用不帶 `--template-only` 的完整檢查。選擇靜態輸出或 Sites 時才依 `docs/DEPLOYMENT.md` 處理權利、觀眾及封裝，不自動提交、推送或部署私人收藏。

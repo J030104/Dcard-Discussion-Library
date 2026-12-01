@@ -3,6 +3,11 @@ import json
 from pathlib import Path
 import re
 import unittest
+from functools import partial
+from http.client import HTTPConnection
+from http.server import ThreadingHTTPServer
+import threading
+import serve_reader
 ROOT=Path(__file__).resolve().parents[1]
 
 @unittest.skipUnless((ROOT/'demo/data.js').is_file(),'No public demo in this workspace')
@@ -23,6 +28,36 @@ class PublicDemo(unittest.TestCase):
             elif isinstance(value,list):
                 for item in value:walk(item)
         walk(data)
+    def test_documented_local_demo_routes(self):
+        class QuietHandler(serve_reader.ReaderHandler):
+            def log_message(self, *args):
+                pass
+        server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(ROOT)))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            connection = HTTPConnection('127.0.0.1', server.server_port)
+            for path, expected in (
+                ('/demo/', 200), ('/demo/app.js', 200), ('/demo/data.js', 200),
+                ('/demo/style.css', 200), ('/demo/report.html', 200),
+                ('/web/assets/crawwl-logo.svg', 200), ('/docs/DEMO_SOURCE.md', 200),
+                ('/templates/essence.json', 200),
+                ('/demo/../tools/workspace.py', 404),
+                ('/demo/%2e%2e/tools/workspace.py', 404),
+                ('/.git/config', 404), ('/tools/serve_reader.py', 404),
+                ('/templates/', 404),
+            ):
+                with self.subTest(path=path):
+                    connection.request('GET', path)
+                    response = connection.getresponse()
+                    response.read()
+                    self.assertEqual(response.status, expected)
+            connection.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
+
     def test_no_production_configuration(self):
         paths=[p for folder in ('demo','web/assets') for p in (ROOT/folder).rglob('*') if p.is_file()]
         for path in paths:
