@@ -296,12 +296,13 @@ h1{font-family:inherit;font-size:30px;line-height:1.4;letter-spacing:0;margin:10
 .brand{flex:none;line-height:1}
 .brand img{display:block;width:132px;height:auto;max-height:49px}
 #essence-accordion{margin:0 0 20px;border:0;border-radius:0;background:transparent;overflow:visible}
-#essence-link{display:flex;align-items:center;justify-content:space-between;list-style:none;width:100%;margin:3px 0;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:#5b6d79;cursor:pointer;font:inherit;font-weight:600;text-align:left}
+#essence-link{display:flex;align-items:center;justify-content:space-between;list-style:none;width:calc(100% - 16px);margin:4px 8px 14px;padding:0;border:0;border-radius:0;background:transparent;color:#7c8d98;cursor:pointer;font:inherit;font-size:14px;font-weight:600;letter-spacing:1.5px;text-align:left}
 #essence-link::-webkit-details-marker{display:none}
 #essence-link::after{content:'›';flex:none;font-size:14px;font-weight:400;line-height:1;margin-left:10px;transition:transform .15s ease}
 #essence-accordion[open]>#essence-link::after{transform:rotate(90deg)}
-#essence-link:hover{background:#ecf0f2;color:#5b6d79}
-#essence-link[aria-current]{background:var(--soft);color:#126b81}
+#essence-link:hover,#essence-link[aria-current]{background:transparent;color:#7c8d98}
+#essence-link:focus-visible{outline:none;background:#e4ebef}
+.side-title{font-weight:600}
 #essence-topics:not([hidden]){margin:0;padding:0;border:0;display:block;background:transparent}
 #essence-topics .essence-recent{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-width:0;margin:3px 0;padding:10px 12px;white-space:normal}
 .essence-recent time{font-size:14px;color:var(--muted);font-weight:400}
@@ -310,7 +311,7 @@ h1{font-family:inherit;font-size:30px;line-height:1.4;letter-spacing:0;margin:10
 @media(max-width:760px){
  .brand img{width:118px;max-height:45px}
  #essence-accordion{margin-bottom:12px;max-width:100%}
- #essence-link{width:100%;display:flex;padding:6px 10px;margin:3px 0}
+ #essence-link{width:calc(100% - 16px);display:flex;padding:0;margin:4px 8px 14px}
  #essence-topics:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
  #essence-topics .essence-recent{font-size:14px;padding:6px 10px}
  #essence-topics .essence-more{grid-column:1/-1}
