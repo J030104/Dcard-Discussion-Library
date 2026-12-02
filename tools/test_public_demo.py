@@ -16,7 +16,16 @@ class PublicDemo(unittest.TestCase):
         data=json.loads((ROOT/'demo/data.js').read_text().removeprefix('window.CRAWWL_DEMO=').strip().removesuffix(';'))
         self.assertRegex(data['source_url'],r'^https://www\.dcard\.tw/f/[a-z_]+/p/\d+$')
         self.assertLessEqual(len(data['excerpt']),18)
-        self.assertEqual(data['observed_comments'],len(data['positions']))
+        self.assertEqual(data['showcased_comments'],len(data['positions']))
+        self.assertGreaterEqual(data['observed_comments'],data['showcased_comments'])
+        self.assertGreaterEqual(data['page_displayed_comments'],data['observed_comments'])
+        self.assertEqual(len({p['floor'] for p in data['positions']}),data['showcased_comments'])
+        floors={p['floor'] for p in data['positions']}
+        for section in data['analysis_sections']:
+            self.assertTrue(section['floors'])
+            self.assertTrue(set(section['floors']).issubset(floors))
+        self.assertTrue(set(data['conclusion_floors']).issubset(floors))
+        self.assertTrue(all(p['url']==data['source_url']+'/b/'+p['floor'][1:] for p in data['positions']))
         self.assertLessEqual(data['observed_comments'],300)
         self.assertTrue(all(p['paraphrase'] is True for p in data['positions']))
         self.assertTrue(all(x['fictional'] is True for x in data['sidebar_examples']))
