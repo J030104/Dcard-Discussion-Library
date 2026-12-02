@@ -28,7 +28,8 @@ class PublicDemo(unittest.TestCase):
         self.assertTrue(all(p['url']==data['source_url']+'/b/'+p['floor'][1:] for p in data['positions']))
         self.assertLessEqual(data['observed_comments'],300)
         self.assertTrue(all(p['paraphrase'] is True for p in data['positions']))
-        self.assertTrue(all(x['fictional'] is True for x in data['sidebar_examples']))
+        self.assertTrue(all(x['title_only'] is True and x.get('count') is None for x in data['sidebar_examples']))
+        self.assertTrue(all(re.fullmatch(r'https://www\.dcard\.tw/f/[a-z_]+/p/\d+',x['source_url']) for x in data['sidebar_examples']))
         forbidden={'author','handle','profile_url','avatar','raw_html','raw_visible_text','post_text','comments'}
         def walk(value):
             if isinstance(value,dict):
