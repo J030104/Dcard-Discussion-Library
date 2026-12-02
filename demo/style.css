@@ -5,3 +5,15 @@
 .demo-essence{border:1px solid #dce6eb;border-radius:8px;background:white;margin-bottom:19px;padding:0 11px;font-size:14px;color:#5f7c89}.demo-essence summary{cursor:pointer;color:#177d96;font-weight:600;padding:8px 0}.demo-essence p{margin:5px 0;line-height:1.7}.demo-essence>a{display:block;margin:8px 0 12px}.demo-analysis-article{position:relative}.demo-analysis-article>.report-open{top:7px;right:7px}.standalone-report{max-width:900px;margin:30px auto;padding:0 24px 45px}.standalone-report>header{margin-bottom:20px}.standalone-report>header h1{margin:8px 0}.standalone-report>header a{font-size:14px}@media(max-width:760px){.demo-essence{margin-bottom:12px}.standalone-report{margin-top:20px;padding:0 14px 35px}}
 
 .demo-tabs{flex-wrap:wrap;column-gap:12px;row-gap:4px}.demo-tabs>a{display:inline-flex;align-items:center;gap:12px;flex:none;min-height:44px;white-space:nowrap;padding:9px 6px 10px}.demo-tabs a span{margin-left:0;white-space:nowrap}.demo-tabs>button{flex:0 0 36px}@media(max-width:380px){.demo-tabs{column-gap:8px}.demo-tabs>a{padding-inline:4px}}
+
+/* Demo follows the same reader scale and soft sidebar hierarchy. */
+.demo h1{font-family:inherit;font-size:28px;font-weight:500;line-height:40px}
+.demo-paper p,.source-quote,.quick-conclusion p,.boundary ul,.next-question{font-family:inherit;font-size:16px;line-height:28px;font-weight:400}
+.demo-paper h2,.positions-title h2{font-family:inherit;font-size:20px;line-height:28px;font-weight:500}
+.demo-paper h3{font-family:inherit;font-size:16px;line-height:28px;font-weight:500}
+.quick-conclusion h2{font-family:inherit;font-size:20px;line-height:28px;font-weight:500}
+.demo-side-heading,.demo-essence summary{font-size:14px;font-weight:600;letter-spacing:1.5px;color:#7c8d98}
+.demo-essence{background:transparent;border:0;padding:0 8px}
+.demo-list-item strong{font-size:14px;font-weight:500;color:#5b7180}
+.demo-list-item small,.item-label{font-size:14px;font-weight:400;color:#71808a}
+@media(max-width:760px){.demo h1{font-size:24px;line-height:34px}.demo-paper p{font-size:16px;line-height:28px}}

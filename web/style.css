@@ -393,3 +393,78 @@ input[type="search"]:focus,input[type="search"]:focus-visible{outline:none;box-s
 .article-sort-control select:focus,.article-sort-control select:focus-visible{outline:none;box-shadow:none}
 .article-sort-control:hover,.article-sort-control:focus-within{background:#e4ebef;color:var(--ink)}
 @media(max-width:760px){.article-sort-control{width:44px;height:44px}.sidebar .articles-label{display:flex;margin:6px 8px}}
+
+/* Sidebar hierarchy: section / navigation / nested item / supporting metadata. */
+.sidebar{--nav-heading:#7c8d98;--nav-text:#5b7180;--nav-muted:#71808a;color:var(--nav-text)}
+.sidebar .side-title,#essence-link{font-size:14px;font-weight:600;letter-spacing:1.5px;color:var(--nav-heading)}
+.sidebar .side-title{align-items:center;margin:20px 8px 8px;line-height:1.7}
+#essence-accordion{margin:0 0 20px}
+#essence-link{margin:4px 8px 8px;min-height:28px;line-height:1.7}
+#essence-link:hover,#essence-link[aria-current]{color:var(--nav-heading);background:transparent}
+.sidebar .side-title span{font-weight:400;letter-spacing:0;color:var(--nav-muted)}
+.sidebar #categories .category{font-size:14px;font-weight:500;line-height:1.7;color:var(--nav-text);padding:8px 12px;margin:2px 0}
+.sidebar #categories .category.active{font-weight:600;color:#126b81;background:var(--soft)}
+.sidebar .board-count,.sidebar #categories .category>span:last-child{font-weight:400;color:var(--nav-muted)}
+.sidebar #categories .category.active>span:last-child{color:#126b81}
+.sidebar .source-group-label{margin:16px 12px 5px;color:var(--nav-muted);font-size:14px;font-weight:400;letter-spacing:0}
+#essence-topics:not([hidden]){margin:0 0 0 8px;padding:0 0 0 8px;border:0;border-left:1px solid var(--line)}
+#essence-topics .essence-recent{padding:8px 12px;margin:2px 0;font-size:14px;font-weight:500;line-height:1.6;color:var(--nav-text)}
+#essence-topics .essence-recent[aria-current]{color:#126b81;font-weight:600}
+.essence-recent time{font-size:14px;font-weight:400;color:var(--nav-muted)}
+.sidebar .essence-more{padding:8px 12px;margin:2px 0;font-size:14px;font-weight:400;color:var(--nav-text)}
+.sidebar .article-card{padding:9px 11px;margin:2px 0;color:var(--nav-text)}
+.sidebar .article-card strong{font-size:14px;font-weight:500;line-height:1.6;margin:3px 0;color:var(--nav-text)}
+.sidebar .article-card small,.sidebar .article-card .card-note{font-size:14px;font-weight:400;color:var(--nav-muted)}
+.sidebar .article-card.active strong{font-weight:600;color:#126b81}
+.sidebar .view-all{margin:8px 0 0;padding:8px 12px;border:0;border-radius:6px;font-size:14px;font-weight:500;color:var(--nav-text)}
+.sidebar .view-all:hover{background:#ecf0f2;text-decoration:none}
+.sidebar .side-footer{margin:24px 12px 12px;font-size:14px;color:var(--nav-muted)}
+.sidebar .side-footer a{color:var(--nav-muted)}
+#board-flyout .board-flyout-title{font-size:14px;font-weight:600;color:#7c8d98;padding:5px 10px 8px}
+#board-flyout .category{font-size:14px;font-weight:400;color:#5b7180;padding:8px 10px}
+#board-flyout .category.active{font-weight:600;color:#126b81}
+#board-flyout .category>span:last-child{font-weight:400;color:#71808a}
+#board-flyout .add-category{font-weight:400;color:#5b7180}
+@media(max-width:760px){
+ .sidebar .side-title{margin:14px 8px 6px}
+ .sidebar .articles-label{display:flex;margin:6px 8px}
+ .sidebar #categories .category{padding:6px 10px;margin:0}
+ .sidebar .source-group-label{margin:0 0 0 8px}
+ #essence-accordion{margin-bottom:12px}
+ #essence-link{margin:4px 8px 8px}
+ #essence-topics:not([hidden]){margin-left:8px;padding-left:8px}
+ #essence-topics .essence-recent{padding:6px 8px}
+ .sidebar .article-card{padding:8px 10px;margin:2px 0}
+ .sidebar .view-all{padding:6px 10px;margin:4px 0 0}
+}
+
+/* The title opens the overview; the remaining summary caret toggles recents. */
+#essence-link .essence-overview{display:flex;align-items:center;align-self:stretch;flex:1;min-width:0;color:inherit;font:inherit;letter-spacing:inherit;text-decoration:none}
+#essence-link .essence-overview:hover{color:#5b7180;text-decoration:none}
+#essence-link::after{display:grid;place-items:center;width:28px;height:28px;margin-left:0;letter-spacing:0}
+#essence-link .essence-overview:focus-visible{outline:none;background:#e4ebef}
+
+/* Hover reveals recent essences without an extra arrow. */
+#essence-link::after{display:none;content:none}
+
+/* Shared reading scale, referenced from Dcard's live 28/40 and 16/28 type. */
+:root{--reader-font:Roboto,"Helvetica Neue",Helvetica,Arial,"PingFang TC","Heiti TC","Microsoft JhengHei",sans-serif;--ink:#465b67;font-family:var(--reader-font);font-size:14px}
+body{font-family:var(--reader-font)}
+h1,.essence-card h2,.essence-section h2,.comments-title h2,h3{font-family:inherit;letter-spacing:0}
+h1{font-size:28px;font-weight:500;line-height:40px}
+.post-text,.comment-text,.essence-text,.essence-table,.edit-version-text{font-family:inherit;font-size:16px;font-weight:400;line-height:28px}
+.essence-card h2,.catalogue-card h2{font-family:inherit;font-size:16px;font-weight:500;line-height:22px}
+.essence-section h2,.comments-title h2{font-family:inherit;font-size:20px;font-weight:500;line-height:28px}
+.essence-item h3{font-family:inherit;font-size:16px;font-weight:500;line-height:28px}
+.essence-table th{font-weight:500}
+.subtitle,.eyebrow,.author-detail,.author-name,.post-metadata,.comment-foot,.essence-references,.essence-sources,.essence-ratings{font-family:inherit;font-size:14px;line-height:20px}
+.essence-heading .subtitle,.essence-card .subtitle,.essence-references,.essence-limits{color:var(--muted)}
+.essence-card h2{color:#465b67}
+body.large .post-text,body.large .comment-text,body.large .essence-text,body.large .essence-table,body.large .edit-version-text{font-size:20px;line-height:34px}
+@media(max-width:760px){h1{font-size:24px;line-height:34px}.essence-card h2,.catalogue-card h2{font-size:16px;line-height:22px}.essence-section h2{font-size:20px;line-height:28px}.post-text,.comment-text,.essence-text,.essence-table{font-size:16px;line-height:28px}}
+@supports(interpolate-size:allow-keywords){
+ #essence-accordion{interpolate-size:allow-keywords}
+ #essence-accordion::details-content{height:0;overflow:hidden;transition:height 120ms ease-out,content-visibility 120ms allow-discrete}
+ #essence-accordion[open]::details-content{height:auto}
+}
+@media(prefers-reduced-motion:reduce){#essence-accordion::details-content{transition:none}}
