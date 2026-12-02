@@ -295,21 +295,24 @@ h1{font-family:inherit;font-size:30px;line-height:1.4;letter-spacing:0;margin:10
 /* Approved rounded turtle lockup and bounded essence disclosure. */
 .brand{flex:none;line-height:1}
 .brand img{display:block;width:132px;height:auto;max-height:49px}
-#essence-accordion{margin:0 0 20px;border:1px solid #dce7ec;border-radius:8px;background:var(--paper);overflow:hidden}
-#essence-link{display:flex;align-items:center;justify-content:space-between;list-style:none;width:100%;margin:0;padding:9px 12px;border:0;border-radius:0;color:var(--blue);cursor:pointer;font-size:15px;font-weight:600}
+#essence-accordion{margin:0 0 20px;border:0;border-radius:0;background:transparent;overflow:visible}
+#essence-link{display:flex;align-items:center;justify-content:space-between;list-style:none;width:100%;margin:3px 0;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:#5b6d79;cursor:pointer;font:inherit;font-weight:600;text-align:left}
 #essence-link::-webkit-details-marker{display:none}
-#essence-link::after{content:'';width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:0 3px 4px 12px}
-#essence-accordion[open]>#essence-link::after{transform:rotate(225deg);margin-bottom:-3px}
-#essence-topics:not([hidden]){margin:0;padding:3px 8px 8px;border:0;display:block}
-#essence-topics .essence-recent{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-width:0;margin:2px 0;padding:7px 8px;white-space:normal}
+#essence-link::after{content:'›';flex:none;font-size:14px;font-weight:400;line-height:1;margin-left:10px;transition:transform .15s ease}
+#essence-accordion[open]>#essence-link::after{transform:rotate(90deg)}
+#essence-link:hover{background:#ecf0f2;color:#5b6d79}
+#essence-link[aria-current]{background:var(--soft);color:#126b81}
+#essence-topics:not([hidden]){margin:0;padding:0;border:0;display:block;background:transparent}
+#essence-topics .essence-recent{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-width:0;margin:3px 0;padding:10px 12px;white-space:normal}
 .essence-recent time{font-size:14px;color:var(--muted);font-weight:400}
-.essence-more{display:block;margin:6px 8px 0;padding:7px 0 2px;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+.essence-more{display:block;margin:3px 0 0;padding:8px 12px;border:0;border-radius:8px;font-size:14px;font-weight:400;color:#5b6d79}
+.essence-more:hover{background:#ecf0f2;text-decoration:none}
 @media(max-width:760px){
  .brand img{width:118px;max-height:45px}
  #essence-accordion{margin-bottom:12px;max-width:100%}
- #essence-link{width:100%;display:flex;padding:7px 11px;margin:0}
+ #essence-link{width:100%;display:flex;padding:6px 10px;margin:3px 0}
  #essence-topics:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
- #essence-topics .essence-recent{font-size:14px;padding:6px}
+ #essence-topics .essence-recent{font-size:14px;padding:6px 10px}
  #essence-topics .essence-more{grid-column:1/-1}
 }
 
@@ -379,3 +382,13 @@ input[type="search"]:focus,input[type="search"]:focus-visible{outline:none;box-s
 .tabs button:hover,.demo-tabs>a:hover{background:var(--soft);text-decoration:none}
 .tabs button:focus-visible,.demo-tabs>a:focus-visible,.demo-tabs>button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;background:var(--soft)}
 @media(max-width:380px){.demo-tabs{column-gap:8px}.demo-tabs>a{padding-inline:4px}}
+
+/* Compact native sort control shares the article count row. */
+.articles-label{align-items:center;gap:8px}
+.article-list-tools{display:flex;align-items:center;gap:5px;margin-left:auto;letter-spacing:0}
+.article-sort-control{position:relative;display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:6px;color:#71808a;cursor:pointer}
+.article-sort-control svg{display:block;width:18px;height:18px;pointer-events:none}
+.article-sort-control select{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;border:0;cursor:pointer}
+.article-sort-control select:focus,.article-sort-control select:focus-visible{outline:none;box-shadow:none}
+.article-sort-control:hover,.article-sort-control:focus-within{background:#e4ebef;color:var(--ink)}
+@media(max-width:760px){.article-sort-control{width:44px;height:44px}.sidebar .articles-label{display:flex;margin:6px 8px}}
