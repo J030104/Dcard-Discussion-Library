@@ -94,8 +94,8 @@ class ReaderTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):collection.start(self.root,'123456789')
         return str(next(self.root.glob('discussions/*/raw/*/progress.json')).relative_to(self.root))
 
-    def add(self,progress,comments,complete=False,total=2):
-        batch={'post_id':'123456789','source_url':self.article['source_url'],'post_text':'原文','observed_at':'2026-11-03T12:00:00+08:00','method':'測試','sort':'Oldest','comments':comments,'resume':{'last_floor':comments[-1]['floor']},'completion':{'verified':complete,'displayed_total':total,'unexpanded_threads':[],'unread_ranges':[],'pending_profiles':[],'pending_media':[]}}
+    def add(self,progress,comments,complete=False,total=2,method="測試"):
+        batch={'post_id':'123456789','source_url':self.article['source_url'],'post_text':'原文','observed_at':'2026-11-03T12:00:00+08:00','method':method,'sort':'Oldest','comments':comments,'resume':{'last_floor':comments[-1]['floor']},'completion':{'verified':complete,'displayed_total':total,'unexpanded_threads':[],'unread_ranges':[],'pending_profiles':[],'pending_media':[]}}
         path=self.root/'input.json';path.write_text(ws.dump(batch))
         with contextlib.redirect_stdout(io.StringIO()):collection.add(self.root,progress,path)
 
@@ -108,6 +108,15 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(next(self.root.glob('discussions/*/raw/*/batches/0001.json')).read_bytes(),first)
         self.assertTrue((self.root/'web/data/123456789.js').is_file())
         with self.assertRaisesRegex(ValueError,'已完成'):collection.add(self.root,progress,self.root/'input.json')
+
+    def test_snapshot_preserves_actual_browser_methods(self):
+        progress=self.begin()
+        self.add(progress,[self.comment('B1')],method='Chrome 可見頁面')
+        self.add(progress,[self.comment('B1-1','B1')],complete=True,method='另一瀏覽器可見頁面')
+        with contextlib.redirect_stdout(io.StringIO()):collection.finish(self.root,progress)
+        snapshot=ws.read_json((self.root/progress).with_name('snapshot.json'))
+        self.assertEqual(snapshot['method'],'Chrome 可見頁面；另一瀏覽器可見頁面')
+        self.assertNotIn('Microsoft Edge',snapshot['method'])
 
     def test_saved_batch_is_recovered_when_progress_write_fails(self):
         progress = self.begin()

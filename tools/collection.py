@@ -95,9 +95,12 @@ def finish_session(root, relative, publish_partial):
         raise ValueError('還沒有收集批次')
     comments, profiles, post, post_text, limitations = {}, {}, {}, None, []
     title, board_name = None, None
+    methods = []
     last = {}
     for record in progress['batches']:
         batch = ws.read_json(ws.local_file(root, record['path']))
+        if batch.get('method') and batch['method'] not in methods:
+            methods.append(batch['method'])
         for c in batch['comments']:
             comments[c['floor']] = c  # Same session only; original observations remain in batches.
         profiles.update(batch.get('profiles', {}))
@@ -142,8 +145,10 @@ def finish_session(root, relative, publish_partial):
     target = path.parent / 'snapshot.json'
     snapshot_path = target.relative_to(root).as_posix()
     saved = ws.read_json(target) if target.exists() else None
-    data = {'schema_version': 1, 'post_id': article['post_id'], 'source_url': article['source_url'], 'title': article['title'], 'collected_date': progress['started_at'][:10], 'collected_at': progress['started_at'], 'collection_ended_at': now(), 'timezone': 'Asia/Singapore', 'method': 'Microsoft Edge 分批讀取可見頁面；各批方法與排序見 batches', 'post_text': post_text, 'post': post, 'profiles': profiles, 'comments': sorted(comments.values(), key=lambda c: [int(x) for x in c['floor'][1:].split('-')]), 'complete': complete, 'coverage': {'displayed_total': completion.get('displayed_total'), 'positions': len(comments), 'readable': sum(c['status']=='readable' for c in comments.values()), 'deleted': [c['floor'] for c in comments.values() if c['status']=='deleted'], 'verification': completion}, 'batches': progress['batches'], 'limitations': list(dict.fromkeys(limitations)) + ([] if complete else ['部分收集；尚未讀到的範圍見 progress.json 與各批 resume。'])}
+    data = {'schema_version': 1, 'post_id': article['post_id'], 'source_url': article['source_url'], 'title': article['title'], 'collected_date': progress['started_at'][:10], 'collected_at': progress['started_at'], 'collection_ended_at': now(), 'timezone': 'Asia/Singapore', 'method': '；'.join(methods) or '分批讀取可見頁面；各批方法與排序見 batches', 'post_text': post_text, 'post': post, 'profiles': profiles, 'comments': sorted(comments.values(), key=lambda c: [int(x) for x in c['floor'][1:].split('-')]), 'complete': complete, 'coverage': {'displayed_total': completion.get('displayed_total'), 'positions': len(comments), 'readable': sum(c['status']=='readable' for c in comments.values()), 'deleted': [c['floor'] for c in comments.values() if c['status']=='deleted'], 'verification': completion}, 'batches': progress['batches'], 'limitations': list(dict.fromkeys(limitations)) + ([] if complete else ['部分收集；尚未讀到的範圍見 progress.json 與各批 resume。'])}
     if saved is not None:
+        # Preserve earlier immutable snapshot metadata when resuming a finish.
+        data['method'] = saved.get('method', data['method'])
         data['collection_ended_at'] = saved['collection_ended_at']
         if title is None:
             data['title'] = saved['title']
