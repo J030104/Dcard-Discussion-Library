@@ -22,6 +22,7 @@ SHARED_FILES = (
     'tools/collection.py', 'tools/import_edge_capture.py', 'tools/reader.py',
     'tools/review_workflow.py', 'tools/serve_reader.py', 'tools/test_comment_paging.cjs',
     'tools/test_reader.py', 'tools/workspace.py',
+    'tools/check_publication.py', 'tools/test_publication.py',
 )
 TEMPLATE_FILES = set(SHARED_FILES) | {
     '.gitignore', '.github/workflows/workflow-check.yml', 'AGENTS.md', 'README.md',
